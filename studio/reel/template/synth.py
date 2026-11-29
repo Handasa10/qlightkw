@@ -157,6 +157,9 @@ add(mus, fin, CFG["end"], .35)
 
 # ---------- VO + ducking ----------
 w = wave.open('vo48.wav'); vo = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(float) / 32768
+# a stereo or non-48k voice read as mono 48k plays slow and an octave low: fold it down / refuse it
+if w.getnchannels() > 1: vo = vo.reshape(-1, w.getnchannels()).mean(1)
+assert w.getframerate() == SR, f'vo48.wav must be {SR} Hz, got {w.getframerate()}'
 vo = vo / max(np.abs(vo).max(), 1e-9) * .89  # a silent track (no-voice reels) stays silent
 v = np.zeros(N); v[:len(vo)] = vo[:N]
 fr = 480; rms = np.sqrt(np.convolve(v ** 2, np.ones(fr) / fr, 'same'))
