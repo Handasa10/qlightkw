@@ -402,13 +402,25 @@ function wavFile(pcm: Uint8Array, rate: number) {
   return out;
 }
 
+// Gemini appends a content-credentials block to the raw PCM: 'C2PA' + uint32 LE length + JUMBF payload.
+// Played as audio it is a loud ~0.15 s burst at the end of every take, so cut it off (and keep whole 16-bit samples).
+function stripTrailer(pcm: Uint8Array): Uint8Array {
+  const from = Math.max(0, pcm.length - 262144);
+  for (let i = pcm.length - 8; i >= from; i--) {
+    if (pcm[i] !== 0x43 || pcm[i + 1] !== 0x32 || pcm[i + 2] !== 0x50 || pcm[i + 3] !== 0x41) continue; // 'C2PA'
+    const len = pcm[i + 4] | (pcm[i + 5] << 8) | (pcm[i + 6] << 16) | (pcm[i + 7] << 24);
+    if (i + 8 + len === pcm.length) return pcm.subarray(0, i - (i % 2));
+  }
+  return pcm;
+}
+
 // generate one take, store it in the bucket and send it to the owner with approve / regenerate buttons
 async function makeVoice(s: Settings, v: Voice) {
   try {
     if (!GOOGLE_KEY) throw new Error('GOOGLE_AI_API_KEY is not set in the function secrets');
     const { model, part } = await synthesize(`${v.voice_description ?? ''}\n\n${v.script}`.trim(), v.voice);
     const rate = Number(/rate=(\d+)/.exec(part.mimeType ?? '')?.[1] ?? 24000);
-    const pcm = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
+    const pcm = stripTrailer(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)));
     const wav = wavFile(pcm, rate);
     const path = `voices/${v.id}-take${v.take}.wav`;
     const up = await supabase.storage.from(BUCKET).upload(path, wav, { contentType: 'audio/wav', upsert: true });
