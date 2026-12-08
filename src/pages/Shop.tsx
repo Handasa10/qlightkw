@@ -10,6 +10,7 @@ import { priceOf, searchCatalog, useCatalog } from '@/hooks/useCatalog';
 import { DEPARTMENTS, departmentById, departmentOfCategory } from '@/lib/store-nav';
 
 import { collectionIntro } from '@/lib/collection-intro';
+import { collectionSeo } from '@/lib/collection-seo';
 
 const PAGE_SIZE = 24;
 
@@ -52,14 +53,19 @@ const Shop = () => {
           : (isRTL ? 'جميع المنتجات' : 'All products');
 
   const intro = collectionIntro({ categories, categorySlug, department: dept, isRTL, suppressed: !!q || offers || pricedOnly || !!min || !!max });
+  const seo = collectionSeo({ categorySlug, department: dept, suppressed: !!q || offers || pricedOnly || !!min || !!max });
 
   useSEO({
-    title: category || dept
-      ? (isRTL ? `${title} في الكويت | تسوق أونلاين` : `${title} in Kuwait | Shop Online`)
-      : (isRTL ? 'تسوق الإضاءة والكهربائيات في الكويت' : 'Shop Lighting & Electrical Products in Kuwait'),
-    description: isRTL
-      ? `تسوق ${title} من كواليتي لايت: أسعار المعرض، توصيل لجميع مناطق الكويت والدفع عند الاستلام.`
-      : `Shop ${title} at Quality Light: showroom prices, delivery across Kuwait and cash on delivery.`,
+    title: seo
+      ? (isRTL ? seo.titleAr : seo.titleEn)
+      : category || dept
+        ? (isRTL ? `${title} في الكويت | تسوق أونلاين` : `${title} in Kuwait | Shop Online`)
+        : (isRTL ? 'تسوق الإضاءة والكهربائيات في الكويت' : 'Shop Lighting & Electrical Products in Kuwait'),
+    description: seo
+      ? (isRTL ? seo.descriptionAr : seo.descriptionEn)
+      : isRTL
+        ? `تسوق ${title} من كواليتي لايت: أسعار المعرض، توصيل لجميع مناطق الكويت والدفع عند الاستلام.`
+        : `Shop ${title} at Quality Light: showroom prices, delivery across Kuwait and cash on delivery.`,
     params: { category: categorySlug || null, dept: !categorySlug && dept ? dept.id : null },
     // Search results and filtered views are thin duplicates of the collection pages
     noindex: !!q || offers || pricedOnly || !!min || !!max,
@@ -165,7 +171,7 @@ const Shop = () => {
           {category && (<><span>/</span><span className="text-neutral-900">{nameOf(category.slug)}</span></>)}
         </nav>
 
-        <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 md:text-4xl">{title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-neutral-900 md:text-4xl">{seo ? (isRTL ? seo.h1Ar : seo.h1En) : title}</h1>
         {intro && <p data-collection-intro className="mt-3 max-w-3xl text-sm leading-7 text-neutral-600 md:text-base">{intro}</p>}
 
         {tiles.length > 1 && (
