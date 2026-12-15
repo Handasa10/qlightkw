@@ -207,11 +207,19 @@ const ProductDetail = () => {
     return () => io.disconnect();
   }, [product, loading]);
 
+  const optionLabel = (v: ProductVariation) => {
+    const label = isRTL ? v.name_ar || v.name_en : v.name_en || v.name_ar;
+    const fields = [label, v.size, v.wattage].map(value => value?.trim()).filter(Boolean);
+    return [...new Set(fields)].join(' • ');
+  };
+
   const whatsapp = () => {
     const link = `${window.location.origin}/product/${product?.slug}`;
+    const option = variation && optionLabel(variation);
+    const details = option ? `\n${isRTL ? 'الاختيار' : 'Option'}: ${option}` : '';
     const text = isRTL
-      ? `السلام عليكم، ${onRequest ? 'أرجو إرسال سعر' : 'أود الاستفسار عن'}: ${name}${product?.sku ? ` (${product.sku})` : ''}\nالكمية: ${quantity}\n${link}`
-      : `Hello, ${onRequest ? 'please send me the price of' : 'I have a question about'}: ${name}${product?.sku ? ` (${product.sku})` : ''}\nQuantity: ${quantity}\n${link}`;
+      ? `السلام عليكم، ${onRequest ? 'أرجو إرسال سعر' : 'أود الاستفسار عن'}: ${name}${product?.sku ? ` (${product.sku})` : ''}${details}\nالكمية: ${quantity}\n${link}`
+      : `Hello, ${onRequest ? 'please send me the price of' : 'I have a question about'}: ${name}${product?.sku ? ` (${product.sku})` : ''}${details}\nQuantity: ${quantity}\n${link}`;
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   };
 
@@ -318,7 +326,7 @@ const ProductDetail = () => {
                   {variations.map((v) => (
                     <button key={v.id} type="button" onClick={() => setVariation(v)}
                       className={`rounded-full border px-4 py-2 text-sm font-semibold ${variation?.id === v.id ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 hover:border-neutral-900'}`}>
-                      {v.size || v.wattage || (isRTL ? v.name_ar : v.name_en)}
+                      {optionLabel(v)}
                     </button>
                   ))}
                 </div>
