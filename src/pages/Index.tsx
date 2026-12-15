@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import SwitchHero from '@/components/storefront/SwitchHero';
+import LightShowroom from '@/components/storefront/LightShowroom';
 import RecentlyViewed from '@/components/storefront/RecentlyViewed';
 import ConfiguratorBanner from '@/components/storefront/ConfiguratorBanner';
 import { Link } from 'react-router-dom';
@@ -79,7 +79,7 @@ const Index = () => {
 
   return (
     <StorefrontLayout>
-      <SwitchHero />
+      <LightShowroom />
 
       {/* Featured collections */}
       <section className="container pt-5">
