@@ -12,7 +12,6 @@ export default function AdminLayout() {
   const { isRTL: seoAr } = useLanguage();
   useSEO({ title: seoAr ? "لوحة التحكم" : "Admin", description: '', noindex: true });
   const { user, isLoading, isAdmin } = useAuth();
-  const { isRTL } = useLanguage();
   const navigate = useNavigate();
 
   // Redirect if not authenticated or not admin
@@ -47,8 +46,10 @@ export default function AdminLayout() {
 
   return (
     <SidebarProvider>
-      {/* RTL-aware container - reverse flex direction so sidebar spacer is on correct side */}
-      <div className={`min-h-screen flex w-full bg-background ${isRTL ? 'flex-row-reverse' : ''}`}>
+      {/* The page already sets dir="rtl" for Arabic, which puts the first flex child (the sidebar's
+          spacer) on the right by itself. Reversing the row on top of that moved the spacer to the
+          left while the fixed sidebar stayed on the right, covering the content. */}
+      <div className="min-h-screen flex w-full bg-background">
         {/* Sidebar - handles RTL positioning internally via side prop */}
         <AdminSidebar />
 
