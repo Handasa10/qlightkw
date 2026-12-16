@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Eye, EyeOff, Mail, Lock, User, Loader2, Sun, Moon, Languages } from 'lucide-react';
 import { z } from 'zod';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 import AIAssistant from '@/components/AIAssistant';
 import { useSEO } from '@/hooks/useSEO';
 

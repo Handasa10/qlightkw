@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Banknote, Facebook, Instagram, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { DEPARTMENTS } from '@/lib/store-nav';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 
 // Store footer: departments, customer service, contact
 const Footer = () => {

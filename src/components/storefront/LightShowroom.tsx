@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Power } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
+// Sized by the browser from srcSet so phones don't download the desktop image
+const HERO = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=75';
+
 const tones = [
   { k: 3000, ar: 'دافئ', en: 'Warm', tint: '#ffae56', filter: 'sepia(.32) saturate(1.28)' },
   { k: 4000, ar: 'طبيعي', en: 'Natural', tint: '#fff4db', filter: 'none' },
@@ -36,7 +39,8 @@ export default function LightShowroom() {
           </div>
         </div>
         <div className="relative isolate min-h-[330px] overflow-hidden bg-[#64594b] md:min-h-[490px]">
-          <img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&q=80&w=1600"
+          <img src={`${HERO}&w=1600`} srcSet={[640, 960, 1280, 1600].map((w) => `${HERO}&w=${w} ${w}w`).join(', ')}
+            sizes="(min-width: 768px) 58vw, 100vw"
             alt={isRTL ? 'صالة لمعاينة درجات الإضاءة' : 'Living room lighting preview'} fetchPriority="high"
             className="absolute inset-0 h-full w-full object-cover motion-safe:transition-[filter] motion-safe:duration-500"
             style={{filter: on ? tone.filter : 'brightness(.28) saturate(.3)'}} />
