@@ -10,6 +10,7 @@ import { priceOf, useCatalog } from '@/hooks/useCatalog';
 import { useStoreUI } from '@/contexts/StoreUIContext';
 import { companionsFor } from '@/lib/companions';
 import { resolveImageUrl } from '@/lib/image-resolver';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 const DELIVERY_FEE = 3;
 
@@ -81,7 +82,7 @@ const CartDrawer = () => {
                   return (
                     <motion.li key={item.id} layout initial={{ opacity: 0, x: isRTL ? -30 : 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="flex gap-3 py-4">
                       <Link to={`/product/${p?.slug}`} onClick={() => setCartOpen(false)} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#f5f5f6]">
-                        {p?.image_url && <img src={resolveImageUrl(p.image_url, 'product', p.slug)} alt="" className="h-full w-full object-cover" />}
+                        {p?.image_url && <img src={sizedImage(resolveImageUrl(p.image_url, 'product', p.slug), 200)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" />}
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col">
                         <Link to={`/product/${p?.slug}`} onClick={() => setCartOpen(false)} className="line-clamp-2 text-sm font-semibold leading-snug hover:text-primary">{isRTL ? p?.name_ar || p?.name_en : p?.name_en}</Link>
@@ -110,7 +111,7 @@ const CartDrawer = () => {
               <div className="mt-3 space-y-2">
                 {suggestions.map(({ product }) => (
                   <div key={product.id} data-suggestion className="flex items-center gap-3 rounded-xl bg-white p-2 shadow-sm">
-                    <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#f5f5f6]">{product.image_url && <img src={product.image_url} alt="" className="h-full w-full object-cover" />}</span>
+                    <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#f5f5f6]">{product.image_url && <img src={sizedImage(product.image_url, 120)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" />}</span>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-1 text-xs font-semibold">{isRTL ? product.name_ar : product.name_en}</span>
                       <span className="text-xs font-bold text-neutral-900">{priceOf(product).toFixed(3)} {currency}</span>

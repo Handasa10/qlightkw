@@ -13,6 +13,7 @@ import { motion } from 'framer-motion';
 import { useStoreUI } from '@/contexts/StoreUIContext';
 import { PhotoSearchButton, VoiceSearchButton } from './SmartSearch';
 import logo from '@/assets/logo.webp';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 // Store header: announcement bar, logo + search + account/wishlist/cart, department menu
 const Header = () => {
@@ -81,7 +82,7 @@ const Header = () => {
               {suggestions.map((p) => (
                 <Link key={p.id} to={`/product/${p.slug}`} className="flex items-center gap-3 px-3 py-2 hover:bg-neutral-50">
                   <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
-                    {p.image_url && <img src={p.image_url} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                    {p.image_url && <img src={sizedImage(p.image_url, 120)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" loading="lazy" />}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-900">{isRTL ? p.name_ar : p.name_en}</span>
                   <span className="shrink-0 text-sm font-bold text-neutral-900">

@@ -8,6 +8,7 @@ import { useCart } from '@/hooks/useCart';
 import { priceOf } from '@/hooks/useCatalog';
 import { useStoreUI } from '@/contexts/StoreUIContext';
 import { parseProductSpecs } from '@/lib/spec-helper';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 // Quick view: look at a product and add it to the cart without leaving the page
 const QuickView = () => {
@@ -46,7 +47,7 @@ const QuickView = () => {
       <DialogContent className="store-light max-w-3xl overflow-hidden rounded-3xl border-0 bg-white p-0 text-neutral-900 sm:rounded-3xl">
         <div data-qv className="grid md:grid-cols-2">
           <div className="aspect-square bg-[#f5f5f6]">
-            {p.image_url && <img src={p.image_url} alt={name} className="h-full w-full object-cover" />}
+            {p.image_url && <img src={sizedImage(p.image_url, 800)} onError={fallbackToOriginal} alt={name} className="h-full w-full object-cover" />}
           </div>
           <div className="flex flex-col p-6 md:p-8">
             <DialogTitle className="text-xl font-extrabold leading-tight text-neutral-900 md:text-2xl">{name}</DialogTitle>

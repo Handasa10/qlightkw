@@ -22,6 +22,7 @@ import { companionsFor } from '@/lib/companions';
 import { rememberViewed } from '@/lib/recently-viewed';
 import LightSimulator from '@/components/storefront/LightSimulator';
 import RecentlyViewed from '@/components/storefront/RecentlyViewed';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 interface ProductVariation {
   id: string;
@@ -281,7 +282,7 @@ const ProductDetail = () => {
           {/* Gallery */}
           <div className="lg:sticky lg:top-48 lg:self-start">
             <div className="relative aspect-square overflow-hidden rounded-3xl bg-[#f5f5f6]">
-              {gallery[selected] ? <img ref={mainImage} src={gallery[selected]} alt={name} className="h-full w-full object-cover transition duration-500 hover:scale-110" /> : <span className="flex h-full items-center justify-center text-7xl">💡</span>}
+              {gallery[selected] ? <img ref={mainImage} src={sizedImage(gallery[selected], 1000, 80)} onError={fallbackToOriginal} alt={name} className="h-full w-full object-cover transition duration-500 hover:scale-110" /> : <span className="flex h-full items-center justify-center text-7xl">💡</span>}
               <span className="absolute start-4 top-4 flex flex-col items-start gap-1.5">
                 {discount > 0 && <span className="rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white">−{discount}%</span>}
                 {product.is_new && <span className="rounded-full bg-neutral-900 px-3 py-1 text-xs font-bold text-white">{isRTL ? 'جديد' : 'New'}</span>}
@@ -292,7 +293,7 @@ const ProductDetail = () => {
                 {gallery.map((src, i) => (
                   <button key={src + i} type="button" onClick={() => setSelected(i)} aria-label={`${i + 1}`}
                     className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#f5f5f6] ring-2 ring-offset-2 ${i === selected ? 'ring-neutral-900' : 'ring-transparent'}`}>
-                    <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    <img src={sizedImage(src, 200)} onError={fallbackToOriginal} alt="" loading="lazy" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -378,7 +379,7 @@ const ProductDetail = () => {
                 <div className="mt-3 grid gap-2 sm:grid-cols-3">
                   {companions.map(({ product: c }) => (
                     <div key={c.id} data-companion className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-sm sm:flex-col sm:items-stretch sm:p-3">
-                      <Link to={`/product/${c.slug}`} className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#f5f5f6] sm:aspect-square sm:h-auto sm:w-full">{c.image_url && <img src={c.image_url} alt="" className="h-full w-full object-cover" />}</Link>
+                      <Link to={`/product/${c.slug}`} className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#f5f5f6] sm:aspect-square sm:h-auto sm:w-full">{c.image_url && <img src={sizedImage(c.image_url, 200)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" />}</Link>
                       <div className="min-w-0 flex-1">
                         <Link to={`/product/${c.slug}`} className="line-clamp-2 text-xs font-semibold hover:text-primary">{isRTL ? c.name_ar : c.name_en}</Link>
                         <p className="text-xs font-bold">{priceOf(c).toFixed(3)} {currency}</p>
@@ -436,7 +437,7 @@ const ProductDetail = () => {
           <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             className="fixed inset-x-0 bottom-16 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur md:bottom-0">
             <div className="container flex items-center gap-3 py-3">
-              <span className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#f5f5f6] sm:block">{gallery[0] && <img src={gallery[0]} alt="" className="h-full w-full object-cover" />}</span>
+              <span className="hidden h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#f5f5f6] sm:block">{gallery[0] && <img src={sizedImage(gallery[0], 120)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" />}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{name}</p>
                 <p className="text-sm font-extrabold">{onRequest ? (isRTL ? 'السعر عند الطلب' : 'Price on request') : `${price.toFixed(3)} ${currency}`}</p>

@@ -11,6 +11,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { priceOf, useCatalog, type CatalogProduct } from '@/hooks/useCatalog';
 import { DEPARTMENTS } from '@/lib/store-nav';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 const STORAGE = 'https://yubebbfsmlopmnluajgf.supabase.co/storage/v1/object/public/product-images';
 
@@ -87,7 +88,7 @@ const Index = () => {
           {SLIDES.map((s, i) => (
             <motion.div key={s.href} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}>
               <Link to={s.href} className="group relative flex h-56 overflow-hidden rounded-3xl bg-[#f5f5f6] md:h-64">
-                <img src={s.image} alt={s.title[lang]} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+                <img src={sizedImage(s.image, 800)} onError={fallbackToOriginal} alt={s.title[lang]} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                 <div className="relative mt-auto p-5 text-white">
                   <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">{s.tag[lang]}</span>
@@ -124,7 +125,7 @@ const Index = () => {
           {(loading ? DEPARTMENTS.map((d) => ({ ...d, image: null as string | null, count: 0 })) : tiles).map((d) => (
             <Link key={d.id} to={`/shop?dept=${d.id}`} className="group">
               <div className="aspect-square overflow-hidden rounded-2xl bg-[#f5f5f6]">
-                {d.image && <img src={d.image} alt={isRTL ? d.ar : d.en} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
+                {d.image && <img src={sizedImage(d.image, 400)} onError={fallbackToOriginal} alt={isRTL ? d.ar : d.en} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
               </div>
               <p className="mt-3 text-center text-sm font-bold text-neutral-900 group-hover:text-primary">{isRTL ? d.ar : d.en}</p>
             </Link>
