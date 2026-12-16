@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL, publicStorageUrl } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,7 +58,7 @@ export default function ImageCacherPage() {
       if (error) throw error;
 
       // Filter to only external URLs (not from Supabase storage)
-      const supabaseUrl = 'yubebbfsmlopmnluajgf.supabase.co';
+      const supabaseUrl = new URL(SUPABASE_URL).host;
       return (data || [])
         .filter((img: any) => !img.url.includes(supabaseUrl))
         .map((img: any) => ({
@@ -101,7 +101,7 @@ export default function ImageCacherPage() {
       // Simulate success/failure (90% success rate for demo)
       queue[i].status = Math.random() > 0.1 ? 'completed' : 'failed';
       if (queue[i].status === 'completed') {
-        queue[i].cached_url = `https://yubebbfsmlopmnluajgf.supabase.co/storage/v1/object/public/product-images/cached-${queue[i].id}.jpg`;
+        queue[i].cached_url = `${publicStorageUrl('product-images')}/cached-${queue[i].id}.jpg`;
       }
       setCacheQueue([...queue]);
 
