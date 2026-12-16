@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Wand2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { publicStorageUrl } from '@/integrations/supabase/client';
 
-const STUDIO = 'https://yubebbfsmlopmnluajgf.supabase.co/storage/v1/object/public/product-images/studio';
+const STUDIO = `${publicStorageUrl('product-images')}/studio`;
 const LOOKS = ['switch-3-white', 'switch-4-gold', 'socket-13a-double-chrome', 'dimmer-3-white', 'switch-6-white', 'socket-13a-single-black'];
 
 // Home banner for the switch & socket designer: the preview cycles through finishes

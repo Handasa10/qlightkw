@@ -6,8 +6,9 @@ import ProductCard from '@/components/storefront/ProductCard';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSEO } from '@/hooks/useSEO';
 import { priceOf, useCatalog, type CatalogProduct } from '@/hooks/useCatalog';
+import { publicStorageUrl } from '@/integrations/supabase/client';
 
-const STUDIO = 'https://yubebbfsmlopmnluajgf.supabase.co/storage/v1/object/public/product-images/studio';
+const STUDIO = `${publicStorageUrl('product-images')}/studio`;
 
 type Kind = 'switch' | 'socket' | 'usb' | 'dimmer' | 'dp';
 type Finish = 'white' | 'black' | 'gold' | 'chrome' | 'grey';

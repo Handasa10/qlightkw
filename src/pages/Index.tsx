@@ -12,8 +12,9 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { priceOf, useCatalog, type CatalogProduct } from '@/hooks/useCatalog';
 import { DEPARTMENTS } from '@/lib/store-nav';
 import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
+import { publicStorageUrl } from '@/integrations/supabase/client';
 
-const STORAGE = 'https://yubebbfsmlopmnluajgf.supabase.co/storage/v1/object/public/product-images';
+const STORAGE = publicStorageUrl('product-images');
 
 const SLIDES = [
   {
