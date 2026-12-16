@@ -46,8 +46,9 @@ export default function LightShowroom() {
             style={{filter: on ? tone.filter : 'brightness(.28) saturate(.3)'}} />
           <div className="absolute inset-0 mix-blend-hard-light motion-safe:transition-colors motion-safe:duration-500" style={{backgroundColor:on ? tone.tint+'55' : 'transparent'}} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+          {/* Start corner: the floating WhatsApp button sits on the end side and would cover it on phones */}
           <button type="button" aria-pressed={on} aria-label={isRTL?'إضاءة الغرفة':'Room light'} onClick={()=>light(!on)}
-            className="absolute end-5 top-5 grid h-12 w-12 place-items-center rounded-full border border-white/50 bg-black/55 text-white backdrop-blur hover:bg-black/75">
+            className="absolute start-5 top-5 grid h-12 w-12 place-items-center rounded-full border border-white/50 bg-black/55 text-white backdrop-blur hover:bg-black/75">
             <Power size={21} />
           </button>
           <div className="absolute inset-x-3 bottom-4 mx-auto max-w-md sm:inset-x-6 md:bottom-7">
