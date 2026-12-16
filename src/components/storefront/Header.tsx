@@ -12,7 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { motion } from 'framer-motion';
 import { useStoreUI } from '@/contexts/StoreUIContext';
 import { PhotoSearchButton, VoiceSearchButton } from './SmartSearch';
-import logo from '@/assets/logo.png';
+import logo from '@/assets/logo.webp';
 
 // Store header: announcement bar, logo + search + account/wishlist/cart, department menu
 const Header = () => {

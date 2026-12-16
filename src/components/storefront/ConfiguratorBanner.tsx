@@ -28,7 +28,7 @@ const ConfiguratorBanner = () => {
         </div>
         <div className="relative aspect-[4/3] md:aspect-auto md:h-full md:min-h-[320px]">
           <AnimatePresence mode="wait">
-            <motion.img key={LOOKS[i]} src={`${STUDIO}/${LOOKS[i]}.jpg`} alt="" className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply"
+            <motion.img key={LOOKS[i]} src={`${STUDIO}/${LOOKS[i]}.jpg`} alt={isRTL ? 'تصميم مفتاح أو فيش' : 'Custom switch or socket design'} className="absolute inset-0 h-full w-full object-contain p-6 mix-blend-multiply"
               initial={{ opacity: 0, scale: 0.92, rotate: -3 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 1.05 }} transition={{ duration: 0.45 }} />
           </AnimatePresence>
         </div>
