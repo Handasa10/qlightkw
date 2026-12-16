@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { prepareFile } from '@/lib/quote-input';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 // ---------- Voice search (browser speech recognition, Arabic or English) ----------
 
@@ -111,7 +112,7 @@ export const PhotoSearchButton = () => {
                 {results.map((p, i) => (
                   <motion.div key={p.sku} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}>
                     <Link to={`/product/${p.slug}`} onClick={reset} className="group block">
-                      <div className="aspect-square overflow-hidden rounded-xl bg-[#f5f5f6] ring-primary group-hover:ring-2">{p.image && <img src={p.image} alt="" className="h-full w-full object-cover" />}</div>
+                      <div className="aspect-square overflow-hidden rounded-xl bg-[#f5f5f6] ring-primary group-hover:ring-2">{p.image && <img src={sizedImage(p.image, 300)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" />}</div>
                       <p className="mt-1.5 line-clamp-2 text-xs font-semibold">{isRTL ? p.name_ar : p.name_en}</p>
                       <p className="text-xs font-bold">{p.price > 0 ? `${p.price.toFixed(3)} ${isRTL ? 'د.ك' : 'KD'}` : (isRTL ? 'اطلب السعر' : 'Ask price')}</p>
                     </Link>

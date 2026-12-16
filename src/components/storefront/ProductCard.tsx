@@ -9,6 +9,7 @@ import { useWishlist } from '@/hooks/useWishlist';
 import { useStoreUIOptional } from '@/contexts/StoreUIContext';
 import type { CatalogProduct } from '@/hooks/useCatalog';
 import { resolveImageUrl } from '@/lib/image-resolver';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 interface Product {
   id: string;
@@ -83,9 +84,10 @@ const ProductCard = forwardRef<HTMLDivElement, ProductCardProps>(({ product }, r
       <Link to={`/product/${product.slug}`} className="relative block aspect-square overflow-hidden rounded-2xl bg-[#f5f5f6]">
         {image && !imgError ? (
           <>
-            <img ref={imgRef} src={image} alt={name} loading="lazy" onError={() => setImgError(true)}
+            <img ref={imgRef} src={sizedImage(image, 480)} alt={name} loading="lazy"
+              onError={(e) => { if (e.currentTarget.src.includes('/render/image/')) fallbackToOriginal(e); else setImgError(true); }}
               className={`h-full w-full object-cover transition duration-500 group-hover:scale-105 ${hover ? 'group-hover:opacity-0' : ''}`} />
-            {hover && <img src={hover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100" />}
+            {hover && <img src={sizedImage(hover, 480)} onError={fallbackToOriginal} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100" />}
           </>
         ) : (
           <span className="flex h-full w-full items-center justify-center text-4xl">💡</span>

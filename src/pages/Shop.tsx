@@ -11,6 +11,7 @@ import { DEPARTMENTS, departmentById, departmentOfCategory } from '@/lib/store-n
 
 import { collectionIntro } from '@/lib/collection-intro';
 import { collectionSeo } from '@/lib/collection-seo';
+import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 
 const PAGE_SIZE = 24;
 
@@ -179,7 +180,7 @@ const Shop = () => {
             {tiles.map((t) => (
               <Link key={t.key} to={t.href} className="group w-28 shrink-0 md:w-36">
                 <div className={`aspect-square overflow-hidden rounded-2xl bg-[#f5f5f6] ring-2 ring-offset-2 transition ${t.active ? 'ring-neutral-900' : 'ring-transparent'}`}>
-                  {t.image && <img src={t.image} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
+                  {t.image && <img src={sizedImage(t.image, 400)} onError={fallbackToOriginal} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
                 </div>
                 <p className={`mt-2 text-center text-xs font-semibold md:text-sm ${t.active ? 'text-primary' : 'text-neutral-800 group-hover:text-primary'}`}>{t.label}</p>
               </Link>
