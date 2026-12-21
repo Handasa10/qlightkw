@@ -58,8 +58,6 @@ const VIEWS = {
   n: { pos: [-.12, .86, .62], tgt: [-XW, .76, .02], fov: 40 },         // the sensor
   h: { pos: [.1, 1.25, .5], tgt: [0, 3.5, -1.9], fov: 60 },          // up at the chandelier
 };
-// free camera for seq.js (4x anti-aliasing for moving shots)
-window.setCam = (pos, tgt, fov) => { for (const r of [composer.renderTarget1, composer.renderTarget2]) if (r.samples !== 4) { r.samples = 4; r.dispose(); } VIEWS.x = { pos, tgt, fov }; };
 window.setState = (st) => {
   const T = st.split('+'), has = k => T.includes(k), t = T.find(x => x.startsWith('side:')), k = t ? +t.split(':')[1] : 0;
   const col = has('cool') ? '#dfe9ff' : '#ffd0a0';

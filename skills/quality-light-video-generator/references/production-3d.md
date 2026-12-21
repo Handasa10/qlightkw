@@ -31,6 +31,19 @@ short segments are often one word («لا…», «وفجأة…», «نصيحت�
 down the start time of every phrase; every on-screen event is keyed to these times. Plan scenes so a scene changes
 with each idea (typically 10–12 scenes for 60–80 s).
 
+## 2b. Quality standard (the owner's bar since 2026-12-21, example: «الدرج بالليل» 201af9c4)
+- **The room is filmed, not photographed.** Every 3D scene is a real camera move with `studio/3d/seq.js`; a still with a
+  zoom only for a very short insert. Write the shots in `$W/shots.js` (one per idea, lengths from the voice timing), and
+  let the light change inside the shot: a click, a sensor, lights coming on one after another.
+- Check first: `node $T/3d/seq.js <body> $W/shots.js $W/chk/f "" 34` (every 34th frame) → contact sheet → fix framing
+  and dark frames (add soft moonlight; night must read as night, never as black).
+- Film: `node $T/3d/seq.js <body> $W/shots.js $W/base1.mp4 a,b,c,d` and a second process for the other shots (~2 s per
+  frame, ~15–20 min for 30 s) → concat to `base.mp4` → `part.js` draws only the graphics →
+  `BASE=base.mp4 bash runvid.sh <duration> $W/out/<slug>.mp4`.
+- A new, believable room each time: real materials, 2–4 lived-in props, light pools with soft shadows, one accent colour.
+- **With the owner in the chat:** send 3 key stills before the long render and take his notes, then send the full-quality
+  MP4 in the chat, not only the bot preview.
+
 ## 3. 3D renders
 Rooms in `$T/3d/bodies/`: `living_colors` (sofa, leather chair, walnut table; states show/cold/warm/yellow/mixed),
 `accent_corner` (painting + console; mode dark/flat/spot, beam, pos good|bad, cct, cri, dim), `garden` (day/dusk/

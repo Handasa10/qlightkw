@@ -1,6 +1,6 @@
 // Render a real camera move of a 3D room as video (30 fps), instead of stills.
 // Usage: node studio/3d/seq.js <body> <shots.js> <out.mp4> [shot,shot,…] [step]
-//   <shots.js> exports [{ name, dur, at: u => ({ pos, tgt, fov, state }) }] with u = seconds inside the shot; the body must define window.setCam.
+//   <shots.js> exports [{ name, dur, at: u => ({ pos, tgt, fov, state }) }] with u = seconds inside the shot. Works with every body (window.setCam is in tail.html).
 //   [shot,…] renders only these shots; [step] renders every n-th frame to <out>_NNNN.jpg for a quick check (no mp4).
 const { chromium } = (() => { try { return require('playwright'); } catch { return require('/opt/node22/lib/node_modules/playwright'); } })();
 const fs = require('fs'), path = require('path'), http = require('http'), { spawn } = require('child_process');
