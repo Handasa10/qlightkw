@@ -1,0 +1,73 @@
+// ===== Switch hall: a warm home corridor with a bedroom door, a wall rocker switch and an LED bulb box on the console.
+// Myth: «switching LED off and on ruins it». corridor along -z: floor y=0, ceiling 2.7, left wall x=-.8, right wall x=.8, end wall z=-4.5
+// tokens: on | off | dim:<x> | box (box on the console lit by a small spot) ; switch rocker follows on/off
+const CH = 2.7;
+scene.environmentIntensity = .06;
+const wallM = new THREE.MeshStandardMaterial({ color: '#e6ddd0', roughness: .9 });
+const accent = new THREE.MeshStandardMaterial({ color: '#7d5a44', roughness: .85 });             // terracotta end wall
+const floorTex = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#cdbfae'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 256) for (let x = 0; x < w; x += 128) { const c = R() * 18; g.fillStyle = `rgb(${200 - c},${186 - c},${168 - c})`; g.fillRect(x + 2, y + 2, 124, 252); } }, [2, 4]);
+plane(1.6, 6, new THREE.MeshStandardMaterial({ map: floorTex, roughness: .35 }), [0, 0, -1.5], [-Math.PI / 2, 0, 0]);
+box(.1, CH, 6, wallM, -.9, 0, -4.5); box(.1, CH, 6, wallM, .8, 0, -4.5);
+box(1.8, CH, .1, accent, -.9, 0, -4.6);
+box(1.8, .08, 6, new THREE.MeshStandardMaterial({ color: '#f1ece4', roughness: .95 }), -.9, CH, -4.5, { cast: false });
+// skirting
+const skirt = new THREE.MeshStandardMaterial({ color: '#f4efe7', roughness: .5 });
+box(.015, .1, 6, skirt, -.8, 0, -4.5); box(.015, .1, 6, skirt, .785, 0, -4.5);
+// bedroom door on the right wall, ajar, walnut
+const walnut = new THREE.MeshStandardMaterial({ map: canvasTex(512, 1024, woodDraw('#6a4a32', '30,18,10'), [1, 1]), roughness: .5 });
+box(.04, 2.1, .06, skirt, .76, 0, -2.06); box(.04, 2.1, .06, skirt, .76, 0, -1.04); box(.04, .06, 1.08, skirt, .76, 2.1, -2.06);
+const door = new THREE.Group(); door.position.set(.8, 0, -1.08); door.rotation.y = .45; scene.add(door);
+box(.04, 2.08, .94, walnut, 0, 0, -.96, { parent: door });
+const handle = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .14, 16), M.black); handle.rotation.x = Math.PI / 2; handle.position.set(-.04, 1.0, -.86); door.add(handle);
+// warm light spill from the bedroom beyond the door
+const roomGlow = new THREE.PointLight('#ffc98f', 0, 3, 2); roomGlow.position.set(1.4, 1.4, -1.6); scene.add(roomGlow);
+// rocker switch on the right wall next to the door frame, at 1.2 m
+const SZ = -.82, SY = 1.2;
+box(.012, .086, .086, new THREE.MeshStandardMaterial({ color: '#f7f6f3', roughness: .25 }), .788, SY - .043, SZ - .043, { r: .003 });
+const rocker = new THREE.Group(); rocker.position.set(.776, SY, SZ); scene.add(rocker);
+box(.012, .056, .05, new THREE.MeshStandardMaterial({ color: '#fbfbf9', roughness: .2 }), -.006, -.028, -.025, { parent: rocker, r: .004 });
+const dot = new THREE.Mesh(new THREE.CircleGeometry(.0035, 16), emis('#000', 0)); dot.position.set(-.0125, .016, 0); dot.rotation.y = -Math.PI / 2; rocker.add(dot);
+// console table on the left with a vase, a frame and the LED bulb box
+const oak = M.oak;
+box(.32, .03, 1.1, oak, -.8, .82, -2.9); for (const z of [-2.88, -1.83]) box(.03, .82, .03, M.black, -.52, 0, z);
+const vase = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, .32, 32), new THREE.MeshStandardMaterial({ color: '#2f4a44', roughness: .3 })); vase.position.set(-.66, 1.01, -2.7); scene.add(vase);
+for (let i = 0; i < 5; i++) { const st = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .45, 6), M.darkWood); st.position.set(-.66 + (R() - .5) * .08, 1.35, -2.7 + (R() - .5) * .08); st.rotation.set((R() - .5) * .4, 0, (R() - .5) * .4); scene.add(st); }
+const art = canvasTex(400, 520, (g, w, h) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#c86a3a'; g.fillRect(60, 80, 140, 300); g.fillStyle = '#2f4a44'; g.beginPath(); g.arc(250, 300, 90, 0, 7); g.fill(); });
+box(.025, .62, .48, M.black, -.8, 1.15, -2.55); plane(.42, .56, new THREE.MeshStandardMaterial({ map: art, roughness: .8 }), [-.773, 1.46, -2.31], [0, Math.PI / 2, 0]);
+// the bulb box (spec panel facing the corridor)
+const boxTex = canvasTex(600, 800, (g, w, h) => {
+  g.fillStyle = '#f6f2ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d2b3a'; g.fillRect(0, 0, w, 150);
+  g.fillStyle = '#fff'; g.font = 'bold 64px sans-serif'; g.textAlign = 'center'; g.fillText('LED  A60', w / 2, 100);
+  g.fillStyle = '#ffcf7a'; g.beginPath(); g.arc(w / 2, 300, 95, Math.PI * .85, Math.PI * 2.15); g.fill(); g.fillRect(w / 2 - 45, 370, 90, 60); g.fillStyle = '#999'; g.fillRect(w / 2 - 40, 432, 80, 40);
+  g.fillStyle = '#333'; g.font = 'bold 46px sans-serif'; g.fillText('9W · 2700K', w / 2, 540);
+  g.strokeStyle = '#1d2b3a'; g.lineWidth = 6; g.strokeRect(40, 590, w - 80, 170);
+  g.fillStyle = '#1d2b3a'; g.font = 'bold 40px sans-serif'; g.fillText('SWITCHING CYCLES', w / 2, 650);
+  g.font = 'bold 72px sans-serif'; g.fillText('≥ 15,000', w / 2, 735);
+});
+const sideTex = canvasTex(300, 800, (g, w, h) => { g.fillStyle = '#f6f2ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d2b3a'; g.fillRect(0, 0, w, 150); });
+const bMat = [new THREE.MeshStandardMaterial({ map: boxTex, roughness: .5 }), new THREE.MeshStandardMaterial({ map: sideTex, roughness: .5 }), new THREE.MeshStandardMaterial({ color: '#1d2b3a', roughness: .5 }), new THREE.MeshStandardMaterial({ color: '#f6f2ea' }), new THREE.MeshStandardMaterial({ map: sideTex }), new THREE.MeshStandardMaterial({ map: sideTex })];
+const bulbBox = new THREE.Mesh(new THREE.BoxGeometry(.075, .2, .15), bMat); bulbBox.position.set(-.66, .95, -2.2); bulbBox.rotation.y = .25; bulbBox.castShadow = true; scene.add(bulbBox);
+const boxSpot = new THREE.SpotLight('#fff1dc', 0, 2, 18 * Math.PI / 180, .5, 1.6); boxSpot.position.set(-.2, 1.7, -1.9); boxSpot.target.position.set(-.66, .95, -2.2); scene.add(boxSpot, boxSpot.target);
+// ceiling downlights along the corridor
+const spots = [];
+for (const z of [-.4, -1.6, -2.8, -4.0]) {
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .01, 24), emis('#000', 0)); ring.position.set(0, CH - .004, z); scene.add(ring);
+  const l = new THREE.SpotLight('#ffe4c2', 0, 5, 42 * Math.PI / 180, .55, 1.5); l.position.set(0, CH - .02, z); l.target.position.set(0, 0, z); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0004; scene.add(l, l.target);
+  spots.push({ ring, l });
+}
+const hemi = new THREE.HemisphereLight('#ffefe0', '#2a2420', .02); scene.add(hemi);
+const VIEWS = {
+  w: { pos: [.2, 1.55, 1.0], tgt: [0, 1.2, -4.5], fov: 62 },          // down the corridor
+  s: { pos: [.45, 1.24, -.58], tgt: [.78, 1.2, -.82], fov: 34 },        // the switch by the door
+  b: { pos: [-.3, 1.08, -1.86], tgt: [-.66, .95, -2.2], fov: 36 },      // the bulb box on the console
+};
+window.setState = (st) => {
+  const T = st.split('+'), has = k => T.includes(k), dm = (() => { const t = T.find(x => x.startsWith('dim:')); return t ? +t.split(':')[1] : 1; })();
+  const on = has('on');
+  for (const s of spots) { s.l.intensity = on ? 14 * dm : 0; s.ring.material = on ? emis('#fff1dc', 5 * dm) : emis('#000', 0); }
+  rocker.rotation.z = 0; rocker.rotation.x = on ? -.18 : .18;
+  dot.material = on ? emis('#000', 0) : emis('#ffb14a', 3);
+  roomGlow.intensity = 1.2; boxSpot.intensity = has('box') ? 3 : 0;
+  hemi.intensity = .02 + (on ? .04 * dm : 0);
+};
+window.setState('on');
