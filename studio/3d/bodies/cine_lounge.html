@@ -1,0 +1,91 @@
+// ===== Cine lounge: a family movie lounge with a deep teal velvet sectional, walnut slat walls and a raised gypsum tray.
+// Layers switched off one by one for a satisfying "movie mode": spots → hidden cove in the tray → only the floor step glow → the film.
+// screen wall z=0 (x -2.8..2.8), floor y=0, ceiling 2.8 with a tray raised to 3.05 (x -1.9..1.9, z .9..5.1); back platform z 4.9..6.6, +.32
+// tokens: spots | cove:<0..1> | floor:<0..1> | play (screen shows the start frame) | movie:<0..1> (film on, room takes its colour)
+const CH = 2.8, TH = 3.05, PZ = 4.9, PH = .32;
+scene.environmentIntensity = .05;
+const charcoal = new THREE.MeshStandardMaterial({ color: '#3a3b3e', roughness: .95 });
+const carpetTex = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#5c5048'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${R() > .5 ? '255,255,255' : '0,0,0'},${R() * .05})`; g.fillRect(R() * w, R() * h, 2, 2); } g.strokeStyle = 'rgba(160,140,110,.18)'; g.lineWidth = 3; for (let x = 64; x < w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [3, 3]);
+const carpet = new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 1 });
+plane(5.8, 6.8, carpet, [0, 0, 3.3], [-Math.PI / 2, 0, 0]);
+box(5.8, CH + .4, .1, charcoal, -2.9, 0, -.1);                                   // screen wall
+box(.1, CH + .4, 6.8, charcoal, -2.9, 0, -.1); box(.1, CH + .4, 6.8, charcoal, 2.8, 0, -.1);
+box(5.8, CH + .4, .1, charcoal, -2.9, 0, 6.6);                                    // back wall
+// walnut slat panels on both side walls
+const walnut = new THREE.MeshStandardMaterial({ map: canvasTex(512, 512, woodDraw('#5b3a24', '28,16,8'), [1, 3]), roughness: .55 });
+for (const sx of [-1, 1]) { const x0 = sx < 0 ? -2.8 : 2.74; box(.06, CH - .05, 4.2, new THREE.MeshStandardMaterial({ color: '#131416', roughness: 1 }), x0, 0, .8, { cast: false });
+  for (let z = .85; z < 4.95; z += .09) box(.05, CH - .1, .045, walnut, sx < 0 ? -2.76 : 2.71, .02, z); }
+// gypsum ceiling with a raised tray; the cove strip sits on the lip and washes the tray
+const gyp = new THREE.MeshStandardMaterial({ color: '#ece8e1', roughness: .95 });
+box(5.8, .05, .9, gyp, -2.9, CH, -.1); box(5.8, .05, 1.5, gyp, -2.9, CH, 5.1);
+box(1.0, .05, 4.2, gyp, -2.9, CH, .9); box(1.0, .05, 4.2, gyp, 1.9, CH, .9);
+box(3.8, .05, 4.2, gyp, -1.9, TH, .9, { cast: false });                          // tray ceiling
+box(3.8, TH - CH, .04, gyp, -1.9, CH, .86); box(3.8, TH - CH, .04, gyp, -1.9, CH, 5.1);
+box(.04, TH - CH, 4.2, gyp, -1.94, CH, .9); box(.04, TH - CH, 4.2, gyp, 1.9, CH, .9);
+const coveMat = emis('#ffcf96', 0); const coveLights = [];
+for (const [x, z, w, d] of [[-1.85, .95, 3.7, .02], [-1.85, 5.03, 3.7, .02], [-1.86, .95, .02, 4.1], [1.84, .95, .02, 4.1]]) box(w, .02, d, coveMat, x, CH + .03, z, { cast: false });
+for (const [x, z] of [[-1.2, 1.6], [1.2, 1.6], [-1.2, 3.0], [1.2, 3.0], [-1.2, 4.4], [1.2, 4.4], [0, 1.3], [0, 4.7]]) { const l = new THREE.PointLight('#ffcf96', 0, 3.2, 1.6); l.position.set(x * 1.25, CH + .12, z); scene.add(l); coveLights.push(l); }
+// recessed spots along the outer ceiling band
+const spots = [];
+for (const [x, z] of [[-1.0, 1.75], [1.0, 1.75], [0, 2.4], [-1.0, 3.4], [1.0, 3.4], [0, 4.4]]) {   // recessed in the tray, over the sofa and the ottoman
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .01, 24), emis('#000', 0)); ring.position.set(x, TH - .004, z); scene.add(ring);
+  const l = new THREE.SpotLight('#ffe7c9', 0, 6, 26 * Math.PI / 180, .5, 1.6); l.position.set(x, TH - .02, z); l.target.position.set(x, 0, z);
+  l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -.0005; scene.add(l, l.target); spots.push({ ring, l });
+}
+// back platform with a glowing step nosing (the floor layer) + small step lights in the riser
+const plat = new THREE.MeshStandardMaterial({ map: carpetTex, color: '#cfcfcf', roughness: 1 });
+box(5.6, PH, 1.7, plat, -2.8, 0, PZ);
+box(5.6, .03, .04, new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: .4, metalness: .6 }), -2.8, PH - .03, PZ - .02);
+const floorMat = emis('#ffc98a', 0); box(5.5, .022, .014, floorMat, -2.75, PH - .06, PZ - .035, { cast: false });
+const floorLights = [];
+for (const x of [-2.1, -1.05, 0, 1.05, 2.1]) { const l = new THREE.PointLight('#ffc98a', 0, 1.6, 2); l.position.set(x, .12, PZ - .12); scene.add(l); floorLights.push(l); }
+const stepDots = []; for (const x of [-1.6, 1.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.1, .04, .01), emis('#000', 0)); m.position.set(x, .12, PZ - .006); scene.add(m); stepDots.push(m); }
+// two lounge chairs on the platform
+const velvet = new THREE.MeshStandardMaterial({ color: '#1f5a5c', roughness: .85 });
+const velvetD = new THREE.MeshStandardMaterial({ color: '#174647', roughness: .9 });
+for (const x of [-2.6, 1.8]) { box(.8, .3, .7, velvet, x, PH, 5.7, { r: .08 }); }   // low poufs at the platform corners (out of the camera's way)
+// the deep U-sectional facing the screen
+box(3.4, .4, 1.0, velvet, -1.7, .08, 3.2, { r: .1 }); box(3.4, .36, .25, velvetD, -1.7, .4, 3.95, { r: .1 });
+box(1.0, .4, 1.4, velvet, -1.7, .08, 1.8, { r: .1 }); box(.25, .36, 2.3, velvetD, -1.95, .4, 1.85, { r: .1 });
+box(1.0, .4, 1.4, velvet, .7, .08, 1.8, { r: .1 }); box(.25, .36, 2.3, velvetD, 1.7, .4, 1.85, { r: .1 });
+for (let i = 0; i < 5; i++) box(.42, .4, .14, new THREE.MeshStandardMaterial({ color: ['#c8a46a', '#e0d6c4', '#c8a46a', '#e0d6c4', '#c8a46a'][i], roughness: .9 }), -1.45 + i * .62, .48, 3.78, { r: .06 });
+box(3.5, .08, 1.1, new THREE.MeshStandardMaterial({ color: '#0f0f10', roughness: .5 }), -1.75, 0, 3.15, { cast: false });  // plinth (dark)
+// round ottoman with a popcorn bowl
+const ott = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .36, 48), new THREE.MeshStandardMaterial({ color: '#8a6a45', roughness: .7 })); ott.position.set(0, .18, 2.35); ott.castShadow = ott.receiveShadow = true; scene.add(ott);
+const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.14, .09, .1, 32), new THREE.MeshStandardMaterial({ color: '#b8262a', roughness: .5 })); bowl.position.set(-.05, .41, 2.35); scene.add(bowl);
+for (let i = 0; i < 40; i++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(.018 + R() * .01, 0), new THREE.MeshStandardMaterial({ color: '#f5e6b8', roughness: .9 })); const a = R() * 6.28, r = R() * .11; p.position.set(-.05 + Math.cos(a) * r, .46 + R() * .04, 2.35 + Math.sin(a) * r); scene.add(p); }
+// screen with a thin black frame, tall speakers, projector
+box(3.76, 2.16, .04, M.black, -1.88, .52, .0);
+const movieTex = canvasTex(1600, 900, (g, w, h) => { // original film frame: dusk over desert dunes with a lone rider (abstract shapes only)
+  const sky = g.createLinearGradient(0, 0, 0, h * .7); sky.addColorStop(0, '#2b1c5c'); sky.addColorStop(.45, '#b6467a'); sky.addColorStop(.8, '#ff9a4d'); sky.addColorStop(1, '#ffd08a'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffe3a8'; g.beginPath(); g.arc(w * .62, h * .58, 90, 0, 7); g.fill();
+  const dune = (y, c, a) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 20) g.lineTo(x, y + Math.sin(x * .004 + a) * 40 + Math.sin(x * .011 + a * 2) * 18); g.lineTo(w, h); g.fill(); };
+  dune(h * .62, '#a24a3c', 1); dune(h * .72, '#6e2e34', 2.3); dune(h * .84, '#3a1a26', 4.1);
+  g.fillStyle = '#1a0c14'; g.beginPath(); g.ellipse(w * .3, h * .7, 26, 12, 0, 0, 7); g.fill(); g.fillRect(w * .3 - 3, h * .7 - 40, 8, 34); g.beginPath(); g.arc(w * .3 + 1, h * .7 - 48, 9, 0, 7); g.fill();
+});
+const screenOff = new THREE.MeshStandardMaterial({ color: '#101113', roughness: .35 });
+const screenOn = new THREE.MeshStandardMaterial({ color: '#000', emissiveMap: movieTex, emissive: '#fff', emissiveIntensity: 1 });
+const screen = plane(3.6, 2.025, screenOff, [0, 1.6, .045], [0, 0, 0]);
+const sLight = new THREE.RectAreaLight('#ff9a6a', 0, 3.6, 2.0); sLight.position.set(0, 1.6, .06); sLight.lookAt(0, 1.2, 4); scene.add(sLight);
+for (const sx of [-1, 1]) { box(.32, 1.25, .32, M.black, sx * 2.3 - .16, 0, .15); for (const y of [.35, .7, 1.05]) { const c = new THREE.Mesh(new THREE.CircleGeometry(.1, 24), new THREE.MeshStandardMaterial({ color: '#222', roughness: .9 })); c.position.set(sx * 2.3, y, .471); scene.add(c); } }
+const lens = { material: null };
+
+const hemi = new THREE.HemisphereLight('#ffefe0', '#20232a', .02); scene.add(hemi);
+const VIEWS = {
+  f: { pos: [.3, 2.45, 6.5], tgt: [0, .85, 1.2], fov: 70 },     // from the back platform: tray, sofa, screen
+  s: { pos: [-.4, 1.05, 4.2], tgt: [0, 1.55, 0], fov: 56 },        // behind the sofa: the screen
+  c: { pos: [1.9, 1.05, 6.35], tgt: [-.2, .25, 4.6], fov: 50 },       // low: the glowing step
+};
+window.setState = (st) => {
+  const T = st.split('+'), has = k => T.includes(k), num = (k, d) => { const t = T.find(x => x.startsWith(k + ':')); return t ? +t.split(':')[1] : d; };
+  const sp = has('spots') || has('all'), cv = num('cove', has('all') ? 1 : 0), fl = num('floor', has('all') ? 1 : 0), mv = num('movie', 0);
+  for (const s of spots) { s.l.intensity = sp ? 26 : 0; s.ring.material = sp ? emis('#fff1dc', 5) : emis('#000', 0); }
+  coveMat.emissiveIntensity = 6 * cv; coveMat.emissive.set('#ffcf96'); for (const l of coveLights) l.intensity = .8 * cv;
+  floorMat.emissiveIntensity = 5 * fl; for (const l of floorLights) l.intensity = 3 * fl; for (const m of stepDots) m.material = fl > 0 ? emis('#ffc98a', 4 * fl) : emis('#000', 0);
+  if (mv > 0) { screen.material = screenOn; screenOn.emissiveIntensity = .2 + .8 * mv; sLight.intensity = 6 * mv; lens.material = emis('#fff', 3 * mv); }
+  else { screen.material = has('play') ? screenPlay : screenOff; sLight.intensity = has('play') ? .6 : 0; lens.material = has('play') ? emis('#fff', 1) : emis('#000', 0); }
+  hemi.intensity = .02 + (sp ? .04 : 0) + .03 * cv;
+};
+const playTex = canvasTex(1600, 900, (g, w, h) => { g.fillStyle = '#0b0c10'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(w / 2, h / 2, 120, 0, 7); g.fill(); g.fillStyle = '#0b0c10'; g.beginPath(); g.moveTo(w / 2 - 38, h / 2 - 62); g.lineTo(w / 2 + 66, h / 2); g.lineTo(w / 2 - 38, h / 2 + 62); g.fill(); });
+const screenPlay = new THREE.MeshStandardMaterial({ color: '#000', emissiveMap: playTex, emissive: '#fff', emissiveIntensity: .9 });
+window.setState('all');

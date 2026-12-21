@@ -1,0 +1,95 @@
+// ===== Vanity quiz «A ولا B»: round mirror on dark green tiles; A = one downlight over the head, B = two glass wall sconces beside the mirror =====
+// mirror wall at z=0, floor y=0, ceiling 2.7; a plaster bust stands at z=.95 facing the mirror (-z). States: A | B | off | both, plus dim:<x>
+const BH = 2.7, HY = 1.58, HZ = .95;
+const zellige = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#123329'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 128) { const c = R(); g.fillStyle = `rgb(${18 + c * 22},${52 + c * 34},${42 + c * 26})`; g.fillRect(x + 2, y + 2, 124, 60);
+    const gr = g.createLinearGradient(x, y, x + 128, y + 64); gr.addColorStop(0, 'rgba(255,255,255,0.07)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.12)'); g.fillStyle = gr; g.fillRect(x + 2, y + 2, 124, 60); }
+}, [3, 4]);
+const tileM = new THREE.MeshStandardMaterial({ map: zellige, roughness: .22, metalness: .05 });
+const terr = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#d8d1c6'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const c = R(); g.fillStyle = c > .7 ? '#7a8a80' : c > .4 ? '#b9a993' : '#efe9df'; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 5, 0, 7); g.fill(); } }, [3, 3]);
+plane(6, 6, new THREE.MeshStandardMaterial({ map: terr, roughness: .3 }), [0, 0, 1.5], [-Math.PI / 2, 0, 0]);
+box(4, BH, .1, tileM, -2, 0, -.1);
+box(.1, BH, 4, tileM, -1.7, 0, -.1); box(.1, BH, 4, tileM, 1.6, 0, -.1);
+box(4, .1, 4, new THREE.MeshStandardMaterial({ color: '#6b6862', roughness: .9 }), -2, BH, -.1, { cast: false });
+// floating white lacquer vanity, black stone top, round vessel basin, black tap
+const lacq = new THREE.MeshStandardMaterial({ color: '#efece6', roughness: .3 });
+box(1.3, .42, .5, lacq, -.65, .42, 0);
+for (const x of [-.33, .33]) box(.008, .3, .005, M.black, x - .004, .48, .5);
+box(1.34, .035, .54, new THREE.MeshStandardMaterial({ color: '#1b1b1d', roughness: .12 }), -.67, .84, -.02);
+const basin = new THREE.Mesh(new THREE.CylinderGeometry(.21, .15, .14, 64), new THREE.MeshStandardMaterial({ color: '#f6f3ee', roughness: .18 })); basin.position.set(0, .945, .27); basin.castShadow = true; scene.add(basin);
+box(.025, .32, .025, M.black, -.012, .87, .05); box(.025, .025, .16, M.black, -.012, 1.165, .05);
+// round mirror with a thin black frame (dark sheen: the views look at the face, not into the mirror)
+const sheenTex = canvasTex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, h, w, 0); gr.addColorStop(0, '#2c3a36'); gr.addColorStop(.45, '#4c5c57'); gr.addColorStop(.5, '#71817c'); gr.addColorStop(.56, '#4a5853'); gr.addColorStop(1, '#27332f'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+const mir = new THREE.Mesh(new THREE.CircleGeometry(.42, 96), new THREE.MeshStandardMaterial({ map: sheenTex, roughness: .1 })); mir.position.set(0, 1.62, .025); scene.add(mir);
+const rim = new THREE.Mesh(new THREE.TorusGeometry(.425, .012, 12, 96), M.black); rim.position.set(0, 1.62, .025); scene.add(rim);
+// B: two glass tube sconces beside the mirror (brass caps)
+const scon = [];
+for (const sx of [-1, 1]) {
+  const x = sx * .66;
+  box(.09, .04, .06, M.brass, x - .045, 1.36, .0); box(.09, .04, .06, M.brass, x - .045, 1.86, .0);
+  const tm = emis('#000', 0); const tube = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .46, 32), tm); tube.position.set(x, 1.63, .045); scene.add(tube);
+  const l = new THREE.PointLight('#ffe6c4', 0, 4, 2); l.position.set(x, 1.63, .16); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); scene.add(l);
+  scon.push({ tm, l });
+}
+// towel ring, small plant, soap
+const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 10, 40), M.brass); ring.position.set(1.0, 1.15, .02); scene.add(ring);
+box(.16, .34, .03, new THREE.MeshStandardMaterial({ map: fabricTex, color: '#e9e2d6', roughness: 1 }), .92, .82, .02);
+plant(-1.3, .45, 1.05, .42);
+box(.09, .14, .09, new THREE.MeshStandardMaterial({ color: '#b48a5a', roughness: .3 }), .4, .875, .12);
+
+// ---- the bust: a sculpted ellipsoid (brow, eye sockets, nose, cheekbones, lips, chin) on a neck and shoulders ----
+const plaster = new THREE.MeshStandardMaterial({ color: '#e7dccd', roughness: .75 });
+const gs = (d, s) => Math.exp(-(d * d) / (2 * s * s));
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const headGeo = new THREE.SphereGeometry(1, 256, 192);
+const pos = headGeo.attributes.position, v = new THREE.Vector3();
+for (let i = 0; i < pos.count; i++) {
+  v.fromBufferAttribute(pos, i);
+  let x = v.x * .078, y = v.y * .108, z = v.z * .098;
+  x *= 1 - .3 * smooth(-.01, -.105, y);                                  // narrower jaw
+  z *= 1 - .1 * smooth(0, -.105, y);
+  const f = smooth(0, .06, z);                                           // only the front of the face gets features
+  let d = .004 * gs(y - .03, .009) * gs(x, .035);                        // brow ridge
+  for (const sx of [-1, 1]) {
+    d -= .009 * gs(Math.hypot(x - sx * .031, (y - .012) * 1.3), .013);  // eye sockets
+    d += .004 * gs(Math.hypot(x - sx * .031, y - .011), .008);          // eyeballs
+    d += .004 * gs(Math.hypot(x - sx * .045, y + .015), .017);          // cheekbones
+  }
+  d += .022 * gs(x, .008 + .007 * smooth(.015, -.035, y)) * smooth(.02, -.03, y) * smooth(-.047, -.035, y); // nose
+  d += .004 * gs(y + .058, .007) * gs(x, .018);                          // lips
+  d += .007 * gs(Math.hypot(x * .8, y + .088), .02);                     // chin
+  const n = new THREE.Vector3(x / .078 ** 2, y / .108 ** 2, z / .098 ** 2).normalize();
+  pos.setXYZ(i, x + n.x * d * f, y + n.y * d * f, z + n.z * d * f);
+}
+headGeo.computeVertexNormals();
+const head = new THREE.Mesh(headGeo, plaster); head.castShadow = head.receiveShadow = true;
+const bust = new THREE.Group(); bust.add(head);
+const neck = new THREE.Mesh(new THREE.CylinderGeometry(.05, .058, .16, 40), plaster); neck.position.set(0, -.15, -.01); neck.castShadow = neck.receiveShadow = true; bust.add(neck);
+const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 60, 30, 0, Math.PI * 2, 0, Math.PI / 2), plaster); sh.scale.set(.2, .12, .11); sh.position.set(0, -.3, -.01); sh.castShadow = sh.receiveShadow = true; bust.add(sh);
+bust.position.set(0, HY, HZ); bust.rotation.y = Math.PI; scene.add(bust);
+
+// ---- lights ----
+const hemi = new THREE.HemisphereLight('#fff4e6', '#30403a', .05); scene.add(hemi);
+const top = new THREE.SpotLight('#fff3e2', 0, 6, 20 * Math.PI / 180, .45, 1.4); top.position.set(0, BH - .02, HZ + .03); top.target.position.set(0, 0, HZ + .03);
+top.castShadow = true; top.shadow.mapSize.set(2048, 2048); top.shadow.bias = -.0003; top.shadow.camera.near = .3; scene.add(top, top.target);
+const topRing = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .015, 24), emis('#000', 0)); topRing.position.set(0, BH - .008, HZ + .03); scene.add(topRing);
+
+const VIEWS = {
+  w: { pos: [0, 1.5, 3.3], tgt: [0, 1.62, 0], fov: 52 },          // frontal (use with nob): vanity, round mirror, both sconces, the downlight
+  o: { pos: [.75, 1.66, 2.1], tgt: [-.1, 1.5, .4], fov: 46 },        // over the shoulder: the bust in front of the mirror
+  f: { pos: [.28, 1.6, .2], tgt: [0, 1.55, HZ], fov: 40 },         // from the mirror: the face (shadows under the eyes or not)
+  u: { pos: [.55, 1.75, 1.95], tgt: [0, 2.25, .95], fov: 58 },      // up at the single downlight over the head
+  s: { pos: [.18, 1.5, .62], tgt: [.66, 1.63, .04], fov: 44 },     // the glass sconce close (camera in front of the bust)
+};
+// states: A | B | off | both (+ dim:<0..1>)
+window.setState = (st) => {
+  const T = st.split('+'), has = k => T.includes(k), dm = (() => { const t = T.find(x => x.startsWith('dim:')); return t ? +t.split(':')[1] : 1; })();
+  const A = has('A') || has('both'), B = has('B') || has('both');
+  top.intensity = A ? 18 * dm : 0; topRing.material = A ? emis('#fff3e2', 6 * dm) : emis('#000', 0);
+  for (const s of scon) { s.l.intensity = B ? 2.6 * dm : 0; s.tm.material = B ? emis('#ffe6c4', 7 * dm) : emis('#000', 0); }
+  bust.visible = !has('nob');
+  hemi.intensity = .04 + (B ? .05 : 0) + (A ? .02 : 0);
+  scene.environmentIntensity = .03 + (B ? .04 : 0);
+  renderer.toneMappingExposure = 1.0;
+};

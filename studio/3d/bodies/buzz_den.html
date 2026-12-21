@@ -1,0 +1,122 @@
+// ===== Buzz den: a calm reading corner at night whose ceiling spots hum «ززز». Causes: an old rotary dimmer made for bulbs,
+// a weak cheap driver above the gypsum, a loose wire in the junction box. Fixes: LED dimmer, solid driver, tight connector.
+// room x -2..2, back wall z=0, gypsum ceiling y=2.7 with an open access hatch, slab y=3.1 (the void is visible in views r/j/h)
+// tokens: on | off | flick | dim:<x> | old|new (dimmer) | cheap|good (driver) | hot | loose|tight | spark
+const CY = 2.7, SY = 3.1;
+scene.environmentIntensity = .07;
+const wallM = new THREE.MeshStandardMaterial({ color: '#d9d2c7', roughness: .92 });
+const darkWall = new THREE.MeshStandardMaterial({ color: '#2d3b44', roughness: .9 });
+const floorTex = canvasTex(1024, 1024, woodDraw('#5a3f2c', '30,18,10'), [3, 3]);
+plane(4.2, 4.6, new THREE.MeshStandardMaterial({ map: floorTex, roughness: .45 }), [0, 0, 2.2], [-Math.PI / 2, 0, 0]);
+box(4.2, SY, .1, darkWall, -2.1, 0, -.1);              // back wall: deep blue-grey
+box(.1, SY, 4.6, wallM, -2.1, 0, -.1); box(.1, SY, 4.6, wallM, 2.0, 0, -.1);
+box(4.2, .1, 4.6, new THREE.MeshStandardMaterial({ color: '#8a8580', roughness: .95 }), -2.1, SY, -.1, { cast: false }); // slab
+// gypsum ceiling with a 0.6 x 0.6 access hatch at x .9..1.5, z 2.2..2.8
+const gyp = new THREE.MeshStandardMaterial({ color: '#f1ede6', roughness: .95 });
+const HX0 = .9, HX1 = 1.5, HZ0 = 2.2, HZ1 = 2.8;
+box(4.1, .02, HZ0 - 0, gyp, -2.05, CY, 0); box(4.1, .02, 4.5 - HZ1, gyp, -2.05, CY, HZ1);
+box(HX0 + 2.05, .02, HZ1 - HZ0, gyp, -2.05, CY, HZ0); box(2.05 - HX1, .02, HZ1 - HZ0, gyp, HX1, CY, HZ0);
+// hatch frame (aluminium lip)
+const alu = new THREE.MeshStandardMaterial({ color: '#b9bcc0', roughness: .35, metalness: .8 });
+box(HX1 - HX0, .03, .02, alu, HX0, CY - .01, HZ0); box(HX1 - HX0, .03, .02, alu, HX0, CY - .01, HZ1 - .02);
+box(.02, .03, HZ1 - HZ0, alu, HX0, CY - .01, HZ0); box(.02, .03, HZ1 - HZ0, alu, HX1 - .02, CY - .01, HZ0);
+// the gypsum studs above (metal channels) — only seen from the void
+for (const z of [.8, 1.8, 3.2]) box(4.0, .04, .05, alu, -2.0, CY + .02, z);
+
+// ---- furniture: armchair, round side table, floor lamp off, bookshelf, rug, art, plant ----
+const rugTex2 = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#c9b8a0'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8f7a60'; g.lineWidth = 10; g.strokeRect(30, 30, w - 60, h - 60); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(80,60,40,${R() * .08})`; g.fillRect(R() * w, R() * h, 3, 3); } });
+plane(2.2, 1.6, new THREE.MeshStandardMaterial({ map: rugTex2, roughness: 1 }), [-.3, .005, 1.6], [-Math.PI / 2, 0, 0]);
+const chairM = new THREE.MeshStandardMaterial({ color: '#7a4a33', roughness: .6 });   // cognac leather
+box(.85, .38, .8, chairM, -1.05, .12, .75, { r: .06 }); box(.85, .55, .18, chairM, -1.05, .45, .7, { r: .06 });
+box(.14, .3, .8, chairM, -1.1, .4, .75, { r: .05 }); box(.14, .3, .8, chairM, -.31, .4, .75, { r: .05 });
+for (const [x, z] of [[-1.0, .8], [-.3, .8], [-1.0, 1.48], [-.3, 1.48]]) box(.04, .12, .04, M.black, x, 0, z);
+const tTop = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .035, 48), M.oak); tTop.position.set(.05, .56, 1.2); tTop.castShadow = tTop.receiveShadow = true; scene.add(tTop);
+const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, .54, 16), M.black); tLeg.position.set(.05, .27, 1.2); scene.add(tLeg);
+box(.2, .04, .15, new THREE.MeshStandardMaterial({ color: '#8c2f2a', roughness: .6 }), -.05, .58, 1.12); box(.19, .03, .14, new THREE.MeshStandardMaterial({ color: '#e8e0cf', roughness: .8 }), -.04, .62, 1.13);
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(.04, .035, .09, 24), new THREE.MeshStandardMaterial({ color: '#f2efe9', roughness: .3 })); mug.position.set(.18, .62, 1.28); scene.add(mug);
+// bookshelf on the right of the back wall
+const shelfM = new THREE.MeshStandardMaterial({ color: '#c9b79e', roughness: .6 });
+box(1.0, 2.0, .32, shelfM, .55, 0, 0);
+const bookCols = ['#8c2f2a', '#2f4f6b', '#d9c49a', '#3e5b3a', '#6b4a7a', '#c86a3a', '#e8e0cf', '#22303a'];
+for (let r = 0; r < 4; r++) { box(.94, .03, .3, shelfM, .58, .35 + r * .45, .01); let x = .6; while (x < 1.42) { const bw = .03 + R() * .04, bh = .26 + R() * .12; box(bw, bh, .22, new THREE.MeshStandardMaterial({ color: bookCols[Math.floor(R() * 8)], roughness: .7 }), x, .38 + r * .45, .05); x += bw + .004; } }
+// framed art above the chair
+const artTex = canvasTex(512, 640, (g, w, h) => { g.fillStyle = '#efe6d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#c86a3a'; g.beginPath(); g.arc(w * .42, h * .45, 120, 0, 7); g.fill(); g.fillStyle = '#2f4f6b'; g.fillRect(w * .5, h * .5, 170, 210); g.strokeStyle = '#22303a'; g.lineWidth = 8; g.beginPath(); g.moveTo(60, h - 120); g.bezierCurveTo(200, h - 260, 320, h - 40, w - 60, h - 180); g.stroke(); });
+box(.62, .78, .03, M.black, -1.0, 1.25, 0); plane(.56, .72, new THREE.MeshStandardMaterial({ map: artTex, roughness: .8 }), [-.69, 1.64, .032], [0, 0, 0]);
+plant(-1.7, .45, 1.3, .4);
+// wall switch / dimmer plate on the back wall at x 1.8, y 1.2 (right of the bookshelf)
+const DX = 1.78, DY = 1.2;
+const ivory = new THREE.MeshStandardMaterial({ color: '#e9dfc8', roughness: .35 });
+const oldD = new THREE.Group(); scene.add(oldD);
+box(.086, .086, .012, ivory, DX - .043, DY - .043, 0, { parent: oldD, r: .004 });
+const knob = new THREE.Mesh(new THREE.CylinderGeometry(.018, .02, .022, 32), new THREE.MeshStandardMaterial({ color: '#d8ccb0', roughness: .3 })); knob.rotation.x = Math.PI / 2; knob.position.set(DX, DY, .023); oldD.add(knob);
+const oldLbl = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#e9dfc8'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a5d48'; g.font = 'bold 30px sans-serif'; g.textAlign = 'center'; g.fillText('500W', w / 2, 232); g.fillText('~230V', w / 2, 40); g.strokeStyle = '#6a5d48'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h / 2, 82, 2.4, 7.0); g.stroke(); });
+plane(.084, .084, new THREE.MeshStandardMaterial({ map: oldLbl, roughness: .35 }), [DX, DY, .0125], [0, 0, 0], oldD);
+const newD = new THREE.Group(); scene.add(newD);
+box(.088, .088, .01, new THREE.MeshStandardMaterial({ color: '#f7f7f5', roughness: .25 }), DX - .044, DY - .044, 0, { parent: newD, r: .003 });
+const newLbl = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#f7f7f5'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8e6'; g.fillRect(40, 40, w - 80, h - 80); g.fillStyle = '#2b8a4e'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText('LED', w / 2, 128); g.fillStyle = '#777'; g.font = 'bold 24px sans-serif'; g.fillText('DIMMER', w / 2, 168); g.fillStyle = '#ffb14a'; g.beginPath(); g.arc(w / 2, 78, 7, 0, 7); g.fill(); });
+plane(.086, .086, new THREE.MeshStandardMaterial({ map: newLbl, roughness: .25 }), [DX, DY, .0105], [0, 0, 0], newD);
+
+// ---- downlights (the humming spots) ----
+const SP = [[-.9, 1.3], [.2, 1.3], [-.4, 2.6]];
+const spots = [];
+for (const [x, z] of SP) {
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .012, 32), emis('#000', 0)); ring.position.set(x, CY - .004, z); scene.add(ring);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.055, .006, 8, 40), new THREE.MeshStandardMaterial({ color: '#f4f4f2', roughness: .3 })); rim.rotation.x = Math.PI / 2; rim.position.set(x, CY - .006, z); scene.add(rim);
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(.05, .045, .08, 24), alu); can.position.set(x, CY + .05, z); scene.add(can);
+  const l = new THREE.SpotLight('#ffe2bf', 0, 7, 32 * Math.PI / 180, .55, 1.5); l.position.set(x, CY - .02, z); l.target.position.set(x, 0, z + .05);
+  l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.0004; scene.add(l, l.target);
+  spots.push({ ring, l });
+}
+// ---- the void above the gypsum: driver, junction box, cables ----
+const voidL = new THREE.PointLight('#fff1dc', 0, 2.2, 1.6); voidL.position.set(1.2, 3.02, 2.5); voidL.castShadow = true; voidL.shadow.mapSize.set(1024, 1024); voidL.shadow.camera.near = .02; scene.add(voidL);
+const lbl = (lines, bg, fg) => canvasTex(512, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; lines.forEach((s, i) => { g.font = `bold ${i ? 40 : 58}px sans-serif`; g.fillText(s, w / 2, 90 + i * 64); }); });
+const cheapD = new THREE.Group(); scene.add(cheapD);
+const cheapBody = new THREE.MeshStandardMaterial({ color: '#f2f0ea', roughness: .5, emissive: '#ff5a1a', emissiveIntensity: 0 });
+box(.2, .032, .06, cheapBody, .48, CY + .02, 2.38, { parent: cheapD });
+plane(.17, .05, new THREE.MeshStandardMaterial({ map: lbl(['LED DRIVER', '12V  20W'], '#f2f0ea', '#555'), roughness: .5 }), [.58, CY + .053, 2.41], [-Math.PI / 2, 0, 0], cheapD);
+const goodD = new THREE.Group(); scene.add(goodD);
+box(.26, .045, .085, new THREE.MeshStandardMaterial({ color: '#c9ced3', roughness: .35, metalness: .35 }), .42, CY + .02, 2.37, { parent: goodD });
+for (let i = 0; i < 9; i++) box(.006, .012, .085, alu, .44 + i * .025, CY + .065, 2.37, { parent: goodD });
+box(.16, .004, .05, new THREE.MeshStandardMaterial({ map: lbl(['CC DRIVER', 'IP · PF>0.9'], '#1f3550', '#fff'), roughness: .4 }), .47, CY + .078, 2.385, { parent: goodD, cast: false });
+// junction box with a terminal block, three wires in; one pulled loose (copper showing)
+const jbM = new THREE.MeshStandardMaterial({ color: '#7d8186', roughness: .6 });
+box(.14, .06, .14, jbM, 1.62, CY + .02, 2.43);                         // open box (no lid)
+box(.1, .012, .1, new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: .8 }), 1.64, CY + .075, 2.45, { cast: false });
+const term = new THREE.Group(); scene.add(term);
+box(.07, .018, .03, new THREE.MeshStandardMaterial({ color: '#f2f2f2', roughness: .4 }), 1.655, CY + .085, 2.49, { parent: term });
+for (let i = 0; i < 3; i++) box(.008, .006, .008, M.brass, 1.663 + i * .022, CY + .103, 2.5, { parent: term });
+function wire(pts, col, r = .006) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); const m = new THREE.Mesh(new THREE.TubeGeometry(c, 40, r, 8), new THREE.MeshStandardMaterial({ color: col, roughness: .5 })); m.castShadow = true; scene.add(m); return m; }
+wire([[1.667, CY + .095, 2.49], [1.66, CY + .095, 2.42], [1.5, CY + .05, 2.36], [.95, CY + .04, 2.38], [.68, CY + .04, 2.41]], '#8b4a1c');   // brown live to the driver
+wire([[1.689, CY + .095, 2.49], [1.69, CY + .095, 2.42], [1.52, CY + .06, 2.33], [.96, CY + .045, 2.35], [.68, CY + .04, 2.39]], '#2f5fa8');  // blue neutral
+const tight = wire([[1.711, CY + .095, 2.495], [1.74, CY + .1, 2.6], [1.9, CY + .06, 2.9], [2.0, CY + .05, 3.4]], '#c8b23a');          // incoming, tight
+const looseW = wire([[1.735, CY + .14, 2.51], [1.76, CY + .13, 2.62], [1.9, CY + .06, 2.9], [2.0, CY + .05, 3.4]], '#c8b23a');         // incoming, pulled out
+const cu = new THREE.Mesh(new THREE.CylinderGeometry(.0035, .0035, .025, 10), new THREE.MeshStandardMaterial({ color: '#c77b3e', roughness: .25, metalness: 1 })); cu.position.set(1.728, CY + .14, 2.5); cu.rotation.set(1.2, 0, .5); scene.add(cu);
+const spark = new THREE.Mesh(new THREE.SphereGeometry(.012, 16, 12), emis('#bfe3ff', 0)); spark.position.set(1.722, CY + .132, 2.495); scene.add(spark);
+const sparkL = new THREE.PointLight('#9fd0ff', 0, .8, 2); sparkL.position.copy(spark.position); scene.add(sparkL);
+// driver -> spots cable (black)
+wire([[.48, CY + .036, 2.41], [.2, CY + .04, 2.0], [.2, CY + .06, 1.3]], '#151515', .005); wire([[.2, CY + .04, 1.9], [-.4, CY + .04, 2.2], [-.4, CY + .06, 2.6]], '#151515', .005); wire([[.2, CY + .045, 1.35], [-.9, CY + .045, 1.3]], '#151515', .005);
+
+const hemi = new THREE.HemisphereLight('#fff2e2', '#2a2622', .05); scene.add(hemi);
+const moon = new THREE.DirectionalLight('#9fb4d8', .0); moon.position.set(-3, 3, 4); scene.add(moon);
+
+const VIEWS = {
+  w: { pos: [.85, 1.45, 4.25], tgt: [-.25, 1.35, .6], fov: 58 },     // the calm reading corner, spots on
+  b: { pos: [-.1, 1.35, 3.3], tgt: [-.45, 2.3, 1.0], fov: 56 },       // up at the humming spot
+  d: { pos: [1.68, 1.24, .32], tgt: [DX, DY, 0], fov: 34 },          // the dimmer on the wall
+  h: { pos: [.45, 1.55, 3.55], tgt: [1.2, 2.72, 2.5], fov: 46 },     // up into the open hatch
+  r: { pos: [.92, 2.89, 2.6], tgt: [.57, 2.745, 2.41], fov: 40 },   // in the void: the driver
+  j: { pos: [1.43, 2.97, 2.84], tgt: [1.69, 2.8, 2.5], fov: 44 },    // in the void: the junction box
+};
+window.setState = (st) => {
+  const T = st.split('+'), has = k => T.includes(k), num = (k, d) => { const t = T.find(x => x.startsWith(k + ':')); return t ? +t.split(':')[1] : d; };
+  const on = !has('off'), dm = num('dim', 1), fl = has('flick');
+  spots.forEach((s, i) => { const k = on ? dm * (fl ? [.55, .9, .35][i] : 1) : 0; s.l.intensity = 16 * k; s.ring.material = k > 0 ? emis('#fff1dc', 5 * k) : emis('#000', 0); });
+  oldD.visible = !has('new'); newD.visible = has('new');
+  cheapD.visible = !has('good'); goodD.visible = has('good');
+  cheapBody.emissiveIntensity = has('hot') ? .55 : 0;
+  const lz = has('loose'); looseW.visible = lz; cu.visible = lz; tight.visible = !lz;
+  const sp = lz && has('spark'); spark.visible = sp; spark.material = emis('#cfe9ff', 6); sparkL.intensity = sp ? .25 : 0;
+  voidL.intensity = num('void', .9);
+  hemi.intensity = .05 + (on ? .05 * dm : 0);
+};
+window.setState('on');
