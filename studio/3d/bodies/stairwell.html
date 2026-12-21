@@ -1,0 +1,72 @@
+// ===== Stairwell at night: walnut treads between two limewash walls, small recessed step lights in the wall every second step,
+// a black handrail, a motion sensor at the bottom, a big crystal chandelier in the void (the wrong light at 2 am).
+// Climbs toward -z: step i has its front at z=-i*GO and its top at y=(i+1)*RI. Not the marble/hidden-strip room of stairs.html.
+// tokens: dark | chand | side:<0..1> (wall lights come on from the bottom up) | sens (sensor led on) | cool (6500 K wall lights) | moon (blue night light, for the dark shots)
+const N = 13, RI = .165, GO = .29, XW = .58, TOP = N * RI, ZT = -N * GO;
+scene.environmentIntensity = .035;
+const lime = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#cfc6b9'; g.fillRect(0, 0, w, h); for (let i = 0; i < 420; i++) { const x = R() * w, y = R() * h, r = 40 + R() * 150, gr = g.createRadialGradient(x, y, 0, x, y, r), a = .02 + R() * .04; gr.addColorStop(0, `rgba(${R() > .5 ? '255,248,236' : '120,104,88'},${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } }, [2, 2]);
+const wallM = new THREE.MeshStandardMaterial({ map: lime, roughness: .92 });
+const tread = new THREE.MeshStandardMaterial({ map: canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#7a5032'; g.fillRect(0, 0, w, h); for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(35,18,8,${.05 + R() * .14})`; g.lineWidth = .6 + R() * 2; const y = R() * h; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * .008 + i) * 5); g.stroke(); } }), roughness: .42 });
+const riser = new THREE.MeshStandardMaterial({ color: '#e4ddd2', roughness: .8 });
+for (let i = 0; i < N; i++) {
+  box(XW * 2, i * RI + RI - .035, GO, riser, -XW, 0, -(i + 1) * GO);
+  box(XW * 2, .035, GO + .025, tread, -XW, (i + 1) * RI - .035, -(i + 1) * GO, { r: .006 });
+}
+box(XW * 2, TOP, 1.8, riser, -XW, 0, ZT - 1.8); box(XW * 2, .012, 1.8, tread, -XW, TOP - .006, ZT - 1.8);
+const tile = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#8d8478'; g.fillRect(0, 0, w, h); for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const c = R() * 10; g.fillStyle = `rgb(${178 - c},${168 - c},${154 - c})`; g.fillRect(x * 512 + 3, y * 512 + 3, 506, 506); } }, [2, 2]);
+plane(5, 4, new THREE.MeshStandardMaterial({ map: tile, roughness: .4 }), [0, 0, 2], [-Math.PI / 2, 0, 0]);
+box(.12, 5.4, 5.8, wallM, -XW - .12, 0, ZT - 1.8); box(.12, 5.4, 5.8, wallM, XW, 0, ZT - 1.8);
+box(2.4, 5.4, .1, wallM, -1.2, 0, ZT - 1.9);
+box(2.4, .1, 8, new THREE.MeshStandardMaterial({ color: '#ddd6cb', roughness: .95 }), -1.2, 5.4, ZT - 1.9, { cast: false });
+box(5, 5.4, .1, wallM, -2.5, 0, 3.6); box(5, .1, 4, new THREE.MeshStandardMaterial({ color: '#ddd6cb', roughness: .95 }), -2.5, 5.4, 0, { cast: false }); // far wall and ceiling of the hall at the bottom
+// art on the landing wall
+const art = canvasTex(512, 700, (g, w, h) => { g.fillStyle = '#e9dfce'; g.fillRect(0, 0, w, h); const c = ['#a4512f', '#26454a', '#d7a45c']; for (let i = 0; i < 3; i++) { g.fillStyle = c[i]; g.beginPath(); g.ellipse(170 + i * 90, 220 + i * 130, 120, 80, i * .6, 0, 7); g.fill(); } });
+box(.56, .76, .03, M.black, -.28, TOP + 1.0, ZT - 1.8); plane(.5, .7, new THREE.MeshStandardMaterial({ map: art, roughness: .8 }), [0, TOP + 1.38, ZT - 1.768], [0, 0, 0]);
+// black handrail on the right wall
+const slope = Math.atan2(RI, GO), rl = Math.hypot(TOP, N * GO);
+const rail = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, rl, 20), M.black); rail.position.set(XW - .07, TOP / 2 + .95, ZT / 2); rail.rotation.x = -(Math.PI / 2 - slope); rail.castShadow = true; scene.add(rail);
+for (let i = 1; i < N; i += 4) box(.07, .012, .012, M.black, XW - .07, (i + .5) * RI + .93, -(i + .5) * GO);
+// recessed wall lights: a slim black plate with a warm slot, shining down on the tread
+const side = [];
+for (let i = 0; i < N; i += 2) {
+  const y = (i + 1) * RI + .24, z = -(i + .55) * GO;
+  box(.008, .075, .13, M.black, -XW, y - .0375, z - .065, { r: .003 });
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(.006, .022, .1), emis('#000', 0)); slot.position.set(-XW + .009, y - .008, z); scene.add(slot);
+  const l = new THREE.SpotLight('#ffc98d', 0, 1.9, 62 * Math.PI / 180, .8, 1.7); l.position.set(-XW + .05, y, z); l.target.position.set(-.1, (i + 1) * RI - .1, z + .03);
+  l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.camera.near = .02; l.shadow.bias = -.002; scene.add(l, l.target); side.push({ slot, l });
+}
+// motion sensor on the left wall at the first step
+const sg = new THREE.Group(); sg.position.set(-XW, .78, .1); scene.add(sg);
+box(.012, .1, .1, new THREE.MeshStandardMaterial({ color: '#f2efe9', roughness: .3 }), 0, -.05, -.05, { parent: sg, r: .005 });
+const dome = new THREE.Mesh(new THREE.SphereGeometry(.03, 32, 20), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .25 })); dome.scale.x = .6; dome.position.x = .013; sg.add(dome);
+const led = new THREE.Mesh(new THREE.SphereGeometry(.0045, 12, 10), emis('#000', 0)); led.position.set(.014, .038, 0); sg.add(led);
+box(.12, 1.3, .6, wallM, -XW - .12, 0, -.05);
+// chandelier hanging in the void above the flight
+const ch = new THREE.Group(); ch.position.set(0, 3.55, -1.9); scene.add(ch);
+box(.01, 1.6, .01, M.brass, -.005, .25, -.005, { parent: ch });
+const crys = new THREE.MeshStandardMaterial({ color: '#fff', roughness: .05, metalness: .1, emissive: '#fff', emissiveIntensity: 0 }), bulbs = [];
+for (const [r, y, n] of [[.34, .1, 26], [.24, -.08, 20], [.13, -.24, 12]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, .008, 8, 60), M.brass); t.rotation.x = Math.PI / 2; t.position.y = y + .08; ch.add(t);
+  for (let k = 0; k < n; k++) { const a = k / n * 6.283, c = new THREE.Mesh(new THREE.OctahedronGeometry(.022), crys); c.scale.y = 2.6; c.position.set(Math.cos(a) * r, y, Math.sin(a) * r); ch.add(c); } }
+for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, b = new THREE.Mesh(new THREE.SphereGeometry(.026, 14, 10), emis('#000', 0)); b.position.set(Math.cos(a) * .29, .22, Math.sin(a) * .29); ch.add(b); bulbs.push(b); }
+const chL = new THREE.PointLight('#fff4e6', 0, 9, 1.4); chL.position.set(0, 3.2, -1.9); chL.castShadow = true; chL.shadow.mapSize.set(1024, 1024); chL.shadow.bias = -.002; scene.add(chL);
+const hemi = new THREE.HemisphereLight('#8ea6d8', '#1a1c26', .1); scene.add(hemi);
+const moonL = new THREE.SpotLight('#9db8ff', 0, 12, 40 * Math.PI / 180, .9, 1); moonL.position.set(.25, 5.2, ZT - 1.2); moonL.target.position.set(-.1, .3, -.6); moonL.castShadow = true; moonL.shadow.mapSize.set(1024, 1024); moonL.shadow.bias = -.001; scene.add(moonL, moonL.target);
+const VIEWS = {
+  u: { pos: [.12, 1.35, 2.35], tgt: [-.03, 1.45, -2.2], fov: 58 },   // from the bottom, looking up the flight
+  d: { pos: [.16, TOP + 1.5, ZT - .55], tgt: [-.05, .55, -1.0], fov: 60 }, // from the landing, looking down
+  c: { pos: [.36, .98, .1], tgt: [-.4, .6, -.95], fov: 46 },        // two treads and their wall lights
+  n: { pos: [-.12, .86, .62], tgt: [-XW, .76, .02], fov: 40 },         // the sensor
+  h: { pos: [.1, 1.25, .5], tgt: [0, 3.5, -1.9], fov: 60 },          // up at the chandelier
+};
+// free camera for seq.js (4x anti-aliasing for moving shots)
+window.setCam = (pos, tgt, fov) => { for (const r of [composer.renderTarget1, composer.renderTarget2]) if (r.samples !== 4) { r.samples = 4; r.dispose(); } VIEWS.x = { pos, tgt, fov }; };
+window.setState = (st) => {
+  const T = st.split('+'), has = k => T.includes(k), t = T.find(x => x.startsWith('side:')), k = t ? +t.split(':')[1] : 0;
+  const col = has('cool') ? '#dfe9ff' : '#ffd0a0';
+  side.forEach((s, i) => { const v = Math.min(1, Math.max(0, k * side.length - i)); s.l.color.set(col); s.l.intensity = 1.5 * v; s.slot.material = v > 0 ? emis(col, 5 * v) : emis('#000', 0); });
+  const c = has('chand'); chL.intensity = c ? 26 : 0; crys.emissiveIntensity = c ? 1.6 : 0; for (const b of bulbs) b.material = c ? emis('#fff6ea', 14) : emis('#222', .1);
+  led.material = has('sens') ? emis('#ff3b2f', 6) : emis('#000', 0);
+  moonL.intensity = has('moon') ? 5 : 0;
+  hemi.intensity = c ? .25 : has('moon') ? .75 : .3 + .1 * k;
+};
+window.setState('dark');

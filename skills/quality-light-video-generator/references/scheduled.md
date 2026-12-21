@@ -21,6 +21,16 @@ happen any time.
   `update public.content_settings set runner_lock_until = now() + interval '150 minutes' where id = 1 and (runner_lock_until is null or runner_lock_until < now()) returning id;`
   No row back = stop quietly. Release it at the end (`runner_lock_until = null`), also after a failure.
 
+## 0b. Where the video is produced (agreed with the owner, 2026-12-21)
+The Telegram bot, the approvals and the Postora scheduling stay exactly as they are. Only the production step moves:
+- **Owner at the computer** (writing in the chat, or a Local session open on the project folder) → make the video with
+  him in Claude Code: show the key stills and the preview in the chat (`SendUserFile`) as well as on the bot, take his
+  notes there, and go for the best quality (real camera moves with `studio/3d/seq.js`, not stills with a zoom).
+  To render on his machine: a Local session does it by itself; from this cloud session, call `list_computer_folders`
+  and, if a folder is `online`, `request_computer_folder`.
+- **Computer off, no folder listed, or no answer** → produce in the cloud container and use the bot only, as before.
+  Never hold a video back waiting for the computer.
+
 ## 1. Always (fast)
 1. **Schedule approved videos**: items with status `approved` (the owner pressed ✅ وافق وجدول, `scheduled_at` set):
    host is already done (`media_url`), create the Postora posts on the `default_platforms` per `publishing.md`, then
