@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# temporary pages written by studio/3d/shoot.js and seq.js while rendering
+studio/3d/_page_*.html
+studio/3d/_seq_*.html
