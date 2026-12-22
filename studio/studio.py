@@ -36,7 +36,7 @@ def main():
     if cmd == 'upload':
         local, remote = args
         r = api({'action': 'upload_url', 'path': remote})
-        types = {'.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png'}
+        types = {'.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.wav': 'audio/wav'}
         data = open(local, 'rb').read()
         req = urllib.request.Request(r['signed_url'], data=data, method='PUT',
                                      headers={'Content-Type': types.get(os.path.splitext(local)[1].lower(), 'application/octet-stream'), 'x-upsert': 'true'})

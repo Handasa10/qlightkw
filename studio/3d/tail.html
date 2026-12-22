@@ -3,6 +3,9 @@ const camera = new THREE.PerspectiveCamera(60, W / H, .05, 100);
 const composer = new EffectComposer(renderer);
 for (const r of [composer.renderTarget1, composer.renderTarget2]) r.samples = 4; // smooth edges (4x MSAA), stills and moving shots
 composer.addPass(new RenderPass(scene, camera));
+// NaN and runaway highlights (bump maps on MSAA edges) would spread as a white fog through the bloom: cap them
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 v; void main() { vec4 c = texture2D(tDiffuse, v); bvec3 ok = lessThan(c.rgb, vec3(1e6)); c.rgb = all(ok) ? min(c.rgb, vec3(30.)) : vec3(0.); gl_FragColor = vec4(max(c.rgb, 0.), 1.); }' }));
 const gtao = new GTAOPass(scene, camera, W, H); gtao.output = GTAOPass.OUTPUT.Default; gtao.blendIntensity = .9;
 gtao.updateGtaoMaterial({ radius: .35, distanceExponent: 1.2, thickness: 1, scale: 1 });
 composer.addPass(gtao);
