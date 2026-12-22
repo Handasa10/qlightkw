@@ -1,0 +1,97 @@
+// ===== One line of light or a string of beads? A lounge wall with a light line that climbs the wall and runs over the ceiling.
+// Same profile, same opal cover: a sparse strip shows every dot, a dense strip gives one clean line.
+// tokens: amb (room fill) | dots:<0..1> (dotted line lit, floor to ceiling) | line:<0..1> (dense strip lit, floor to ceiling) | samp (a lit sample leans on the console)
+//   bench station at x=40, 10x real size: cov:<0..1> (0 = cover on, 1 = lifted off) | s1:<0..1> / s2:<0..1> (sparse / dense strip: 0 = in the channel, 1 = out) | l1 / l2 (that strip is lit)
+scene.environmentIntensity = .05; renderer.toneMappingExposure = .95; scene.background = new THREE.Color('#0a0c0c');
+const std = o => new THREE.MeshStandardMaterial(o), HR = 2.9, LXX = -.52, LEN = HR + 3.4;
+const teal = std({ map: canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#2b5159'; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { const x = R() * w, y = R() * h, r = 40 + R() * 170, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${R() > .5 ? '108,150,156' : '14,34,40'},${.03 + R() * .06})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } }, [1.3, 1]), roughness: .92 });
+const cream = std({ color: '#d9d1c4', roughness: .95 });
+const floorT = canvasTex(1024, 1024, (g, w, h) => { for (let r = 0; r < 8; r++) for (let c = -1; c < 3; c++) { const x = c * 420 + (r % 2) * 210, k = R(); g.fillStyle = `rgb(${150 + k * 26 | 0},${112 + k * 22 | 0},${76 + k * 18 | 0})`; g.fillRect(x, r * 128, 418, 126); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(70,40,18,${.05 + R() * .1})`; g.lineWidth = .6 + R() * 1.6; const y = r * 128 + R() * 126; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 418, y + (R() - .5) * 8); g.stroke(); } } }, [3, 3]);
+plane(7, 7, std({ map: floorT, roughness: .42 }), [0, 0, 3], [-Math.PI / 2, 0, 0]);
+// wall and ceiling are split round the 3 cm recess of the light line
+const LW = .03; box(LXX - LW / 2 + 3, HR, .1, teal, -3, 0, -.1); box(3 - LXX - LW / 2, HR, .1, teal, LXX + LW / 2, 0, -.1);
+box(LXX - LW / 2 + 3, .1, 6.5, cream, -3, HR, -.1, { cast: false }); box(3 - LXX - LW / 2, .1, 6.5, cream, LXX + LW / 2, HR, -.1, { cast: false });
+box(.1, HR, 6.5, cream, -3.0, 0, 0); box(.1, HR, 6.5, cream, 2.6, 0, 0); box(6, HR, .1, cream, -3, 0, 6.4); box(6, .09, .018, teal, -3, 0, 0);
+// the opal cover: emissive texture with one LED per tile (sparse) or a flat glow (dense)
+const dotT = canvasTex(64, 128, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = (y - h / 2) / h, u = (x - w / 2) / w, e = Math.exp(-(v * v) / .014 - (u * u) / .2), k = .02 + .98 * e, i = (y * w + x) * 4; d.data[i] = 255 * k; d.data[i + 1] = 255 * k; d.data[i + 2] = 255 * k; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }, [1, 1], false);
+const opal = std({ color: '#e9e6df', roughness: .45 });
+const PITCH = 1 / 22, segs = []; // the line in 18 pieces so it can light up from the floor to the ceiling
+const wallN = 9, ceilN = 9;
+for (let i = 0; i < wallN + ceilN; i++) { const onW = i < wallN, l = onW ? HR / wallN : 3.4 / ceilN, n = Math.round(l / PITCH), t = dotT.clone(); t.repeat.set(1, n); t.needsUpdate = true;
+  const md = std({ color: '#000', emissive: '#ffd7a6', emissiveMap: t, emissiveIntensity: 0 }), ml = std({ color: '#000', emissive: '#ffd0a0', emissiveIntensity: 0 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(LW, l), opal); if (onW) m.position.set(LXX, (i + .5) * l, -.004); else { m.position.set(LXX, HR + .004, (i - wallN + .5) * l); m.rotation.x = Math.PI / 2; } scene.add(m);
+  const a = new THREE.RectAreaLight('#ffcb94', 0, .05, l); if (onW) { a.position.set(LXX, (i + .5) * l, .01); a.lookAt(LXX, (i + .5) * l, 1); } else { a.position.set(LXX, HR - .01, (i - wallN + .5) * l); a.rotation.x = -Math.PI / 2; } if (i % 3 === 1) { a.height = l * 3; scene.add(a); }
+  segs.push({ m, md, ml, a: i % 3 === 1 ? a : null }); }
+box(LW + .012, .02, .012, std({ color: '#b9b4aa', metalness: .7, roughness: .35 }), LXX - LW / 2 - .006, 0, 0);
+// glow that the line throws back on the wall beside it (rect lights only shine forward)
+const glowW = new THREE.PointLight('#ffc288', 0, 5, 1.4); glowW.position.set(LXX, 1.7, .35); scene.add(glowW); const glowC = new THREE.PointLight('#ffc288', 0, 6, 1.4); glowC.position.set(LXX, 2.5, 1.9); scene.add(glowC);
+const key = new THREE.SpotLight('#ffcf9c', 0, 7, 1.0, 1, 1.1); key.position.set(LXX + .1, 2.8, 1.5); key.target.position.set(.35, 0, 1.6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0012; key.shadow.radius = 6; scene.add(key, key.target);
+// ---------- furniture ----------
+const lathe = (pts, mat, x, y, z, par = scene) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 56), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; par.add(m); return m; };
+const walnut = std({ map: canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#6d4427'; g.fillRect(0, 0, w, h); for (let i = 0; i < 170; i++) { g.strokeStyle = `rgba(30,14,5,${.06 + R() * .16})`; g.lineWidth = .6 + R() * 2; const y = R() * h; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x * .007 + i) * 6); g.stroke(); } }), roughness: .45 });
+box(2.0, .3, .4, walnut, -.18, .22, .02, { r: .012 }); for (const x of [.3, .8, 1.3]) box(.004, .28, .004, M.black, x, .23, .42); for (const x of [-.08, 1.68]) box(.05, .22, .3, M.black, x, 0, .07);
+const clay = std({ color: '#b5623c', roughness: .85 }), bone = std({ color: '#e8dfcf', roughness: .7 });
+lathe([[0, 0], [.07, 0], [.12, .1], [.105, .22], [.045, .3], [.04, .36], [.055, .385], [.045, .385], [.03, .36], [0, .3]], clay, 1.35, .52, .2);
+for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28, c = new THREE.CatmullRomCurve3([[0, 0, 0], [Math.cos(a) * .05, .25, Math.sin(a) * .04], [Math.cos(a) * (.13 + R() * .1), .45 + R() * .2, Math.sin(a) * .08]].map(p => new THREE.Vector3(...p))), m = new THREE.Mesh(new THREE.TubeGeometry(c, 14, .0022, 6), std({ color: '#a58a5c' })); m.position.set(1.35, .88, .2); m.castShadow = true; scene.add(m); const e = c.getPoint(1); const f = new THREE.Mesh(new THREE.CapsuleGeometry(.014, .09, 6, 12), std({ color: '#d9c39a', roughness: 1 })); f.position.set(1.35 + e.x, .88 + e.y, .2 + e.z); f.rotation.z = -Math.cos(a) * .4; f.castShadow = true; scene.add(f); }
+for (const [w, h, c, y] of [[.3, .035, '#26343a', .52], [.27, .03, '#c9b48e', .555], [.25, .028, '#7d2f22', .585]]) box(w, h, .2, std({ color: c, roughness: .8 }), .62 - w / 2, y, .1, { r: .003 });
+{ const r = new THREE.Mesh(new THREE.TorusGeometry(.085, .018, 20, 60), bone); r.position.set(.62, .7, .2); r.rotation.y = .5; r.castShadow = true; scene.add(r); }
+// round art above the console
+{ const art = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#e6dcc8'; g.fillRect(0, 0, w, h); g.fillStyle = '#b5623c'; g.beginPath(); g.arc(256, 190, 110, 0, 7); g.fill(); g.fillStyle = '#26343a'; g.beginPath(); g.moveTo(0, 360); g.quadraticCurveTo(150, 250, 300, 350); g.quadraticCurveTo(420, 420, 512, 330); g.lineTo(512, 512); g.lineTo(0, 512); g.fill(); }); box(.78, .98, .03, M.black, .42, 1.18, 0); plane(.72, .92, std({ map: art, roughness: .9 }), [.81, 1.67, .032], [0, 0, 0]); }
+// lounge chair facing the wall (its back to the camera), side table with prayer beads and a tea glass
+const boucle = std({ map: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#d8cfc0'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.strokeStyle = `rgba(${R() > .5 ? '255,250,240' : '120,104,84'},.16)`; g.beginPath(); g.arc(R() * w, R() * h, 2 + R() * 4, R() * 6, R() * 6 + 3); g.stroke(); } }, [2, 2]), roughness: 1 });
+const ch = new THREE.Group(); ch.position.set(.55, 0, 2.15); ch.rotation.y = .28; scene.add(ch);
+const soft = (w, h, d, r, x, y, z, rx = 0) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 8, r), boucle); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = m.receiveShadow = true; ch.add(m); };
+soft(.74, .2, .72, .09, 0, .36, -.02); soft(.8, .62, .19, .09, 0, .68, .36, .16); soft(.16, .34, .74, .078, -.4, .47, .02); soft(.16, .34, .74, .078, .4, .47, .02);
+for (const [x, z] of [[-.34, -.3], [.34, -.3], [-.34, .34], [.34, .34]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.016, .011, .27, 16), walnut); l.position.set(x, .135, z); l.castShadow = true; ch.add(l); }
+const TX = -.34, TZ = 1.75, TH = .5; lathe([[0, 0], [.13, 0], [.13, .012], [.018, .02], [.018, .48], [.21, .482], [.215, .49], [.21, .5], [0, .5]], walnut, TX, 0, TZ);
+const amber = new THREE.MeshPhysicalMaterial({ color: '#c8691c', roughness: .16, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 9, emissive: '#7a2f06', emissiveIntensity: .22 });
+{ const N = 33, a0 = .095, pts = [], bead = new THREE.SphereGeometry(.0083, 24, 18), im = new THREE.InstancedMesh(bead, amber, N), o = new THREE.Object3D(); for (let i = 0; i < N; i++) { const a = Math.PI * .5 + .16 + i / (N - 1) * (6.283 - .32), r = a0 * (1 + .12 * Math.sin(a * 3 + 1)); const p = new THREE.Vector3(TX + Math.cos(a) * r * 1.12, TH + .0083, TZ + Math.sin(a) * r * .8); pts.push(p); o.position.copy(p); o.scale.setScalar(i % 11 === 10 ? .8 : 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } im.castShadow = true; scene.add(im);
+  const th = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 160, .0012, 6), std({ color: '#5a1f12' })); scene.add(th); const hd = new THREE.Mesh(new THREE.CapsuleGeometry(.0062, .024, 8, 20), amber); hd.rotation.x = Math.PI / 2; hd.position.set(TX, TH + .008, TZ + .108); hd.castShadow = true; scene.add(hd);
+  for (let i = 0; i < 26; i++) { const c = new THREE.CatmullRomCurve3([[0, .008, .125], [(R() - .5) * .012, .009, .145], [(R() - .5) * .03, .002, .168 + R() * .008]].map(p => new THREE.Vector3(TX + p[0], TH + p[1], TZ + p[2]))); scene.add(new THREE.Mesh(new THREE.TubeGeometry(c, 8, .0007, 5), std({ color: '#7d1f1a', roughness: .8 }))); } }
+lathe([[0, .002], [.022, .002], [.024, .02], [.019, .04], [.027, .078], [.0255, .078], [.0175, .04], [.0225, .021], [.0205, .006], [0, .006]], new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .28, roughness: .04, envMapIntensity: 16, clearcoat: 1 }), TX + .12, TH + .004, TZ - .1);
+lathe([[0, .007], [.02, .007], [.022, .021], [.0172, .04], [.0225, .062], [0, .062]], std({ color: '#7a2408', roughness: .15, transparent: true, opacity: .88 }), TX + .12, TH + .004, TZ - .1); lathe([[0, 0], [.03, 0], [.046, .008], [.044, .009], [0, .003]], bone, TX + .12, TH, TZ - .1);
+plane(2.6, 1.9, std({ map: canvasTex(512, 384, (g, w, h) => { g.fillStyle = '#c9bca5'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${R() > .5 ? '255,248,232' : '90,74,54'},.12)`; g.fillRect(R() * w, R() * h, 2, 4); } g.strokeStyle = '#8d6e4c'; g.lineWidth = 5; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, 60 + i * 90); g.quadraticCurveTo(w / 2, 10 + i * 100, w, 70 + i * 90); g.stroke(); } }), roughness: 1 }), [.3, .006, 1.9], [-Math.PI / 2, 0, 0]);
+// the sample: half a metre of profile leaning on the console top
+const sg = new THREE.Group(); sg.position.set(.13, .52, .24); sg.rotation.set(-.16, 0, -.0); scene.add(sg);
+box(.034, .5, .018, std({ color: '#c4c4c2', metalness: .8, roughness: .35 }), -.017, 0, -.018, { parent: sg }); const sampM = std({ color: '#000', emissive: '#ffd0a0', emissiveIntensity: 0 }), samp = new THREE.Mesh(new THREE.PlaneGeometry(.028, .496), opal); samp.position.set(0, .25, .0008); sg.add(samp);
+const sL = new THREE.RectAreaLight('#ffcb94', 0, .03, .5); sL.position.set(.13, .78, .22); sL.lookAt(.13, .84, 2); scene.add(sL); const sP = new THREE.PointLight('#ffc288', 0, 2.6, 1.5); sP.position.set(.13, .84, .36); scene.add(sP); sg.visible = false;
+const fill = new THREE.HemisphereLight('#c8d4e8', '#6b5a48', .35); scene.add(fill);
+// ---------- bench station, 10x real size: channel 1.9 cm wide becomes .19 ----------
+const X = 40, st = new THREE.Group(); st.position.set(X, 0, 0); scene.add(st); const L = 5.4;
+plane(12, 8, std({ map: walnut.map, roughness: .5 }), [X, -.001, 0], [-Math.PI / 2, 0, 0]);
+const alu = std({ color: '#c9cbcc', metalness: .85, roughness: .32, envMapIntensity: 6 }); box(L, .016, .19, alu, -L / 2, 0, -.095, { parent: st }); for (const s of [-1, 1]) { box(L, .1, .014, alu, -L / 2, 0, s > 0 ? .081 : -.095, { parent: st }); box(L, .012, .03, alu, -L / 2, 0, s > 0 ? .095 : -.125, { parent: st }); }
+const chipM = std({ color: '#f3ead6', roughness: .4 }), phos = std({ color: '#e9b93a', roughness: .45 }), phosOn = emis('#ffcf90', 9), pcbM = std({ color: '#f1efe9', roughness: .55 }), cop = std({ color: '#d08a4a', metalness: .7, roughness: .35 }), ink = std({ color: '#33302c' });
+function strip(pitch, cw, cd) { const g = new THREE.Group(); st.add(g); box(L, .004, .11, pcbM, -L / 2, .017, -.055, { parent: g }); const n = Math.floor(L / pitch), geo = new THREE.BoxGeometry(cw, .014, cd), im = new THREE.InstancedMesh(geo, chipM, n), top = new THREE.InstancedMesh(new THREE.BoxGeometry(cw * .74, .003, cd * .74), phos, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { o.position.set(-L / 2 + (i + .5) * pitch, .028, 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); o.position.y = .036; o.updateMatrix(); top.setMatrixAt(i, o.matrix); } im.castShadow = true; im.frustumCulled = top.frustumCulled = false; g.add(im, top);
+  const cutP = pitch > .2 ? pitch * 3 : pitch * 12, m = Math.floor(L / cutP); for (let i = 1; i < m; i++) { const x = -L / 2 + i * cutP; for (const z of [-.03, .03]) box(.034, .002, .02, cop, x - .017, .0205, z - .01, { parent: g, cast: false }); box(.002, .0015, .1, ink, x - .001, .0212, -.05, { parent: g, cast: false }); } if (pitch > .2) for (let i = 0; i < m; i++) box(.05, .012, .026, ink, -L / 2 + (i + .5) * cutP + pitch * .5 - .025, .021, -.013, { parent: g }); return { g, top }; }
+const s1 = strip(1 / 3, .05, .05), s2 = strip(1 / 24, .02, .03);
+const cov = new THREE.Group(); st.add(cov); const covT = dotT.clone(); covT.rotation = Math.PI / 2; covT.repeat.set(1, L * 3); covT.needsUpdate = true;
+const covOff = new THREE.MeshPhysicalMaterial({ color: '#f4f2ee', roughness: .35, transparent: true, opacity: .93, clearcoat: .4 }), covD = std({ color: '#111', emissive: '#ffd7a6', emissiveMap: covT, emissiveIntensity: 5 }), covL = std({ color: '#111', emissive: '#ffd0a0', emissiveIntensity: 3.1 });
+{ const s = new THREE.Shape(); s.moveTo(-.094, 0); s.quadraticCurveTo(-.09, .03, -.05, .034); s.lineTo(.05, .034); s.quadraticCurveTo(.09, .03, .094, 0); s.lineTo(-.094, 0); const g = new THREE.ExtrudeGeometry(s, { depth: L, bevelEnabled: false, curveSegments: 12 }), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getZ(i) / L, p.getX(i) / .19 + .5); g.rotateY(Math.PI / 2); g.translate(-L / 2, .098, 0); const m = new THREE.Mesh(g, covOff); m.castShadow = true; cov.add(m); cov.userData.m = m; }
+covT.rotation = 0; covT.wrapS = covT.wrapT = THREE.RepeatWrapping; { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'); g.translate(128, 0); g.rotate(Math.PI / 2); g.drawImage(dotT.image, 0, 0); covT.image = c; covT.source = new THREE.Source(c); covT.repeat.set(L * 3, 1); covT.needsUpdate = true; }
+const bk = new THREE.SpotLight('#ffe6c8', 0, 14, .75, .9, 1); bk.position.set(X - 1.6, 3.6, 2.4); bk.target.position.set(X, 0, 0); bk.castShadow = true; bk.shadow.mapSize.set(2048, 2048); bk.shadow.bias = -.0006; bk.shadow.radius = 5; scene.add(bk, bk.target);
+const bl = new THREE.RectAreaLight('#ffcb94', 0, L, .19); bl.position.set(X, .15, 0); bl.lookAt(X, 3, 0); scene.add(bl); const bp = [-1.5, -.5, .5, 1.5].map(x => { const p = new THREE.PointLight('#ffc288', 0, 3, 1.5); p.position.set(X + x, .42, 0); scene.add(p); return p; });
+// a screwdriver and offcuts so the bench looks used
+{ const h = new THREE.Mesh(new THREE.CapsuleGeometry(.09, .5, 8, 20), std({ color: '#c8501f', roughness: .4 })), s = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .9, 16), alu); h.rotation.z = s.rotation.z = Math.PI / 2; h.position.set(X - .75, .09, .95); s.position.set(X + .05, .09, .95); h.castShadow = s.castShadow = true; scene.add(h, s); }
+const VIEWS = {
+  w: { pos: [.05, 1.4, 4.6], tgt: [-.05, 1.5, 0], fov: 58 },
+  b: { pos: [TX + .1, .72, TZ + .42], tgt: [TX - .06, .66, TZ - .6], fov: 50 },
+  c: { pos: [LXX + .3, 1.35, .5], tgt: [LXX, 1.55, 0], fov: 40 },
+  s: { pos: [.55, 1.12, 2.0], tgt: [-.1, 1.1, 0], fov: 60 },
+  m: { pos: [.3, .95, 1.05], tgt: [.1, .78, .2], fov: 46 },
+  t: { pos: [X - .85, .9, 1.15], tgt: [X + .1, .02, -.05], fov: 42 },
+};
+window.setState = (s) => {
+  const T = s.split('+'), has = k => T.includes(k), val = (k, d = 0) => { const t = T.find(x => x.startsWith(k + ':')); return t ? +t.split(':')[1] : has(k) ? 1 : d; };
+  const d = val('dots'), l = val('line'), n = segs.length; let sum = 0;
+  segs.forEach((q, i) => { const a = Math.min(1, Math.max(0, d * n - i)), b = Math.min(1, Math.max(0, l * n - i)), k = Math.max(a, b); sum += k / n; q.md.emissiveIntensity = 5 * a; q.ml.emissiveIntensity = 2.9 * b; q.m.material = a > 0 ? q.md : b > 0 ? q.ml : opal; if (q.a) q.a.intensity = 26 * k; });
+  glowW.intensity = 1.5 * Math.min(1, sum * 2); glowC.intensity = 1.2 * Math.max(0, sum * 2 - 1); key.intensity = 7 * sum; fill.intensity = has('amb') ? .75 : .45 + .3 * sum;
+  const sa = val('samp'); sg.visible = has('samp'); samp.material = sa ? sampM : opal; sampM.emissiveIntensity = 2.9 * sa; sL.intensity = 26 * sa; sP.intensity = .55 * sa;
+  const bench = has('bench'), l1 = val('l1'), l2 = val('l2'), c = val('cov'), k1 = val('s1', 1), k2 = val('s2', 1), lit = Math.max(l1, l2);
+  s1.g.visible = k1 < 1; s2.g.visible = k2 < 1; s1.g.position.set(-k1 * 5.6, Math.sin(Math.min(1, k1 * 6) * Math.PI / 2) * .1, 0); s2.g.position.set(k2 * 5.6, Math.sin(Math.min(1, k2 * 6) * Math.PI / 2) * .1, 0);
+  s1.top.material = l1 ? phosOn : phos; s2.top.material = l2 ? phosOn : phos;
+  const u = Math.min(1, c * 1.6), v = Math.max(0, c * 1.6 - .6); cov.position.set(0, u * .5 - v * .42, -v * 1.05); cov.rotation.x = -u * .35 + v * .35; cov.userData.m.material = c > 0 || !lit ? covOff : l1 ? covD : covL;
+  bk.intensity = bench ? 34 - 24 * lit : 0; bl.intensity = 5 * lit * (c > 0 ? .5 : 1); bp.forEach(p => { p.intensity = .32 * lit; });
+};
+window.setState('dots');
+renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+{ const f = window.setState; let was = false; window.setState = q => { f(q); const now = /bench|samp/.test(q); if (now || was) renderer.shadowMap.needsUpdate = true; was = now; }; } // only the bench parts and the sample move
