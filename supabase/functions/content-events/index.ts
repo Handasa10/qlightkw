@@ -18,6 +18,11 @@ Deno.serve(async (req) => {
   if (!STUDIO_TOKEN || !(await same(req.headers.get('x-studio-token') ?? '', STUDIO_TOKEN))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
+  // the owner picked Codex in the bot (/engine): the Claude watcher gets nothing until it is switched back
+  const gate = await supabase.from('ql_control').select('engine').eq('id', 1).single();
+  if (gate.data?.engine !== 'claude') {
+    return Response.json({ now: new Date().toISOString(), questions: [], voices: [], items: [], paused: true });
+  }
   const body = await req.json().catch(() => ({}));
   const since = new Date(body.since || Date.now() - 3600e3).toISOString();
   const [q, v, i] = await Promise.all([

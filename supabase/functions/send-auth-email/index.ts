@@ -85,7 +85,7 @@ function generateEmailHTML(params: {
           <!-- Header -->
           <tr>
             <td align="center" style="background-color: ${COLORS.primary}; padding: 24px;">
-              <img src="https://yubebbfsmlopmnluajgf.supabase.co/storage/v1/object/public/product-images/logo.png?v=1" alt="Quality Light" width="150" style="display: block; max-width: 150px; height: auto;">
+              <img src="https://qlightkw.com/logo.png" alt="Quality Light" width="150" style="display: block; max-width: 150px; height: auto;">
             </td>
           </tr>
           
