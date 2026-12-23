@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSEO } from '@/hooks/useSEO';
 import { faqSchema } from '@/lib/seo';
+import { DELIVERY_FEE } from '@/lib/delivery';
 
 interface FAQ {
   id: string;
@@ -61,8 +62,8 @@ const FAQPage = () => {
     { id: '3', category: 'shipping', sort_order: 3,
       question_en: 'What are the delivery times?',
       question_ar: 'ما هي مواعيد التوصيل؟',
-      answer_en: 'Standard delivery within Kuwait takes 2-5 business days. Express delivery is available for next-day delivery in Kuwait City area.',
-      answer_ar: 'التوصيل القياسي داخل الكويت يستغرق 2-5 أيام عمل. التوصيل السريع متاح للتسليم في اليوم التالي في منطقة مدينة الكويت.' },
+      answer_en: `We deliver anywhere in Kuwait within 24 hours, for one price of ${DELIVERY_FEE.toFixed(3)} KWD.`,
+      answer_ar: `نوصّل لأي منطقة في الكويت خلال 24 ساعة، بسعر موحد ${DELIVERY_FEE.toFixed(3)} د.ك.` },
     { id: '4', category: 'shipping', sort_order: 4,
       question_en: 'Do you offer international shipping?',
       question_ar: 'هل تقدمون الشحن الدولي؟',
