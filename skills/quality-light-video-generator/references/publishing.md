@@ -32,9 +32,9 @@ practical for small images, not videos. Host the MP4 on the QL Supabase storage:
 python3 toolkit/studio.py upload <final.mp4> reels/<yyyy-mm-dd>-<slug>.mp4   # prints the public URL
 ```
 This needs, once (see `docs/CONTENT_STUDIO_SETUP.md` in the repo `handasa10/qlightkw`): the `content-studio` function and
-the `content-media` bucket (already deployed on the Qlight project), the `STUDIO_TOKEN` secret in Supabase, and in the
-Claude environment settings the domain `yubebbfsmlopmnluajgf.supabase.co` allowed plus the variable `STUDIO_TOKEN`
-(same value). The QL Studio Telegram bot needs `STUDIO_TELEGRAM_BOT_TOKEN` in Supabase and the owner's `/start`.
+the `content-media` bucket (already deployed on the self-hosted server), the `STUDIO_TOKEN` secret there, and in the
+Claude environment settings the domain `db.qlightkw.com` allowed plus the variable `STUDIO_TOKEN`
+(same value). The QL Studio Telegram bot needs `STUDIO_TELEGRAM_BOT_TOKEN` on the server and the owner's `/start`.
 If the upload fails, say exactly which of these is missing (never ask for the token in chat), and hand over the MP4 and
 caption so the owner can post from Meta Business Suite at the chosen slot.
 

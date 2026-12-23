@@ -27,13 +27,13 @@ category and goal are unchanged).
 ### Asking questions: through the owner's Telegram bot
 
 The owner wants every choice card **and** every deliverable to reach him on the **QL Studio** Telegram bot, and answers
-there. Read `references/bot.md`: you queue a card as a row in `content_questions` (Supabase connector, project
-`yubebbfsmlopmnluajgf`), trigger an immediate send, then wait for his answer (button, typed number, or free text) and
+there. Read `references/bot.md`: you send a card with `python3 toolkit/studio.py ask`,
+then wait for his answer (button, typed number, or free text) and
 continue from it. Long texts (idea tables, scripts, captions) go to the bot as plain messages too; keep the chat reply
 short ("sent to the bot"). Each card: 2–4 options, the recommended one first (`recommended: 0`), a one-line reason in
 each description; `multi: true` for multi-select (platforms). Skip any question already answered, and never re-ask a
 standing fact from `brand.md`. If he says «اختار أنت» or «ابدأ», take your recommendations and keep going.
-If the bot or the Supabase connector is unavailable, ask in chat instead (AskUserQuestion, or a numbered list with ⭐).
+If the bot is unavailable, ask in chat instead (AskUserQuestion, or a numbered list with ⭐).
 
 When the run was started by the scheduled task (its prompt says so), follow `references/scheduled.md` instead of the
 interactive steps below; it uses the same references for ideas, styles, scripts, production and publishing.

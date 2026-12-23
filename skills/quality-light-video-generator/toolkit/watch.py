@@ -8,7 +8,7 @@ Polls the content-events function every 20 s; remembers the last seen time in th
 import json, os, sys, time, urllib.request
 from datetime import datetime, timezone
 
-URL = os.environ.get('STUDIO_EVENTS_URL', 'https://yubebbfsmlopmnluajgf.supabase.co/functions/v1/content-events')
+URL = os.environ.get('STUDIO_EVENTS_URL', 'https://db.qlightkw.com/functions/v1/content-events')
 state = sys.argv[1] if len(sys.argv) > 1 else '/tmp/ql_watch_since'
 since = open(state).read().strip() if os.path.exists(state) else datetime.now(timezone.utc).isoformat()
 deadline = time.time() + 110 * 60
