@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCart } from '@/hooks/useCart';
 import { useWishlist } from '@/hooks/useWishlist';
 import { priceOf, searchCatalog, useCatalog } from '@/hooks/useCatalog';
-import { DEPARTMENTS } from '@/lib/store-nav';
+import { DEPARTMENTS, categoryHref, departmentHref, localizedStoreHref, storeLanguageHref } from '@/lib/store-nav';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { motion } from 'framer-motion';
@@ -25,6 +25,15 @@ const Header = () => {
   const { products, categories } = useCatalog();
   const navigate = useNavigate();
   const location = useLocation();
+  const otherLanguage = language === 'en' ? 'ar' : 'en';
+  const languageHref = storeLanguageHref(location.pathname + location.search + location.hash, otherLanguage);
+  const href = (path: string) => localizedStoreHref(path, isRTL);
+
+  // Follow explicit language links during in-app navigation and browser history changes.
+  useEffect(() => {
+    const lang = new URLSearchParams(location.search).get('lang');
+    if (lang === 'ar' || lang === 'en') setLanguage(lang);
+  }, [location.search, setLanguage]);
 
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -51,7 +60,7 @@ const Header = () => {
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
-    navigate(`/shop?q=${encodeURIComponent(query.trim())}`);
+    navigate(href(`/shop?q=${encodeURIComponent(query.trim())}`));
     setSearchOpen(false);
   };
 
@@ -80,7 +89,7 @@ const Header = () => {
           ) : (
             <>
               {suggestions.map((p) => (
-                <Link key={p.id} to={`/product/${p.slug}`} className="flex items-center gap-3 px-3 py-2 hover:bg-neutral-50">
+                <Link key={p.id} to={href(`/product/${p.slug}`)} className="flex items-center gap-3 px-3 py-2 hover:bg-neutral-50">
                   <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
                     {p.image_url && <img src={sizedImage(p.image_url, 120)} onError={fallbackToOriginal} alt="" className="h-full w-full object-cover" loading="lazy" />}
                   </span>
@@ -117,9 +126,9 @@ const Header = () => {
             <a href="https://wa.me/96551111725" target="_blank" rel="noopener noreferrer" className="hidden items-center gap-1.5 hover:text-primary sm:flex">
               <MessageCircle className="h-3.5 w-3.5" /><span dir="ltr">+965 5111 1725</span>
             </a>
-            <button type="button" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')} className="font-semibold hover:text-primary">
-              {language === 'en' ? 'العربية' : 'English'}
-            </button>
+            <Link to={languageHref} replace lang={otherLanguage} hrefLang={otherLanguage} className="font-semibold hover:text-primary">
+              {otherLanguage === 'ar' ? 'العربية' : 'English'}
+            </Link>
           </div>
         </div>
       </div>
@@ -142,24 +151,24 @@ const Header = () => {
                     </button>
                     {mobileDept === d.id && (
                       <div className="pb-3 ps-5">
-                        <Link to={`/shop?dept=${d.id}`} className="block py-2 text-sm font-semibold text-primary">{isRTL ? 'عرض الكل' : 'Shop all'}</Link>
+                        <Link to={href(departmentHref(d.id))} className="block py-2 text-sm font-semibold text-primary">{isRTL ? 'عرض الكل' : 'Shop all'}</Link>
                         {d.categories.filter(categoryName).map((slug) => (
-                          <Link key={slug} to={`/shop?category=${slug}`} className="block py-2 text-sm text-neutral-600">{categoryName(slug)}</Link>
+                          <Link key={slug} to={href(categoryHref(slug))} className="block py-2 text-sm text-neutral-600">{categoryName(slug)}</Link>
                         ))}
                       </div>
                     )}
                   </div>
                 ))}
-                <Link to="/shop?offers=true" className="block px-3 py-3.5 text-[15px] font-semibold text-red-600">{isRTL ? 'العروض' : 'Offers'}</Link>
-                <Link to="/configure" className="block px-3 py-3.5 text-[15px] font-semibold text-primary">✨ {isRTL ? 'صمّم مفتاحك' : 'Design a switch'}</Link>
-                <Link to="/quote" className="block px-3 py-3.5 text-[15px] font-semibold">{isRTL ? 'عرض سعر فوري' : 'Instant quotation'}</Link>
-                <Link to={user ? '/account' : '/auth'} className="block px-3 py-3.5 text-[15px] font-semibold">{user ? (isRTL ? 'حسابي' : 'My account') : (isRTL ? 'تسجيل الدخول' : 'Sign in')}</Link>
-                <Link to="/contact" className="block px-3 py-3.5 text-[15px] font-semibold">{isRTL ? 'اتصل بنا' : 'Contact us'}</Link>
+                <Link to={href('/shop?offers=true')} className="block px-3 py-3.5 text-[15px] font-semibold text-red-600">{isRTL ? 'العروض' : 'Offers'}</Link>
+                <Link to={href('/configure')} className="block px-3 py-3.5 text-[15px] font-semibold text-primary">✨ {isRTL ? 'صمّم مفتاحك' : 'Design a switch'}</Link>
+                <Link to={href('/quote')} className="block px-3 py-3.5 text-[15px] font-semibold">{isRTL ? 'عرض سعر فوري' : 'Instant quotation'}</Link>
+                <Link to={href(user ? '/account' : '/auth')} className="block px-3 py-3.5 text-[15px] font-semibold">{user ? (isRTL ? 'حسابي' : 'My account') : (isRTL ? 'تسجيل الدخول' : 'Sign in')}</Link>
+                <Link to={href('/contact')} className="block px-3 py-3.5 text-[15px] font-semibold">{isRTL ? 'اتصل بنا' : 'Contact us'}</Link>
               </nav>
             </SheetContent>
           </Sheet>
 
-          <Link to="/" className="shrink-0" aria-label="Quality Light"><img src={logo} alt="Quality Light" className="h-9 w-auto md:h-11" /></Link>
+          <Link to={href('/')} className="shrink-0" aria-label="Quality Light"><img src={logo} alt="Quality Light" className="h-9 w-auto md:h-11" /></Link>
 
           <div className="hidden flex-1 md:block">{searchBox}</div>
 
@@ -170,15 +179,15 @@ const Header = () => {
                   <button type="button" className="rounded-full p-2 hover:bg-neutral-100" aria-label={isRTL ? 'حسابي' : 'Account'}><User className="h-[22px] w-[22px]" /></button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48 rounded-xl bg-white text-neutral-900">
-                  <DropdownMenuItem asChild><Link to="/account">{isRTL ? 'حسابي' : 'My account'}</Link></DropdownMenuItem>
-                  <DropdownMenuItem asChild><Link to="/account/orders">{isRTL ? 'طلباتي' : 'My orders'}</Link></DropdownMenuItem>
-                  {isAdmin && <DropdownMenuItem asChild><Link to="/admin" className="font-semibold text-primary">{isRTL ? 'لوحة التحكم' : 'Admin dashboard'}</Link></DropdownMenuItem>}
+                  <DropdownMenuItem asChild><Link to={href('/account')}>{isRTL ? 'حسابي' : 'My account'}</Link></DropdownMenuItem>
+                  <DropdownMenuItem asChild><Link to={href('/account/orders')}>{isRTL ? 'طلباتي' : 'My orders'}</Link></DropdownMenuItem>
+                  {isAdmin && <DropdownMenuItem asChild><Link to={href('/admin')} className="font-semibold text-primary">{isRTL ? 'لوحة التحكم' : 'Admin dashboard'}</Link></DropdownMenuItem>}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link to="/auth" className="rounded-full p-2 hover:bg-neutral-100" aria-label={isRTL ? 'تسجيل الدخول' : 'Sign in'}><User className="h-[22px] w-[22px]" /></Link>
+              <Link to={href('/auth')} className="rounded-full p-2 hover:bg-neutral-100" aria-label={isRTL ? 'تسجيل الدخول' : 'Sign in'}><User className="h-[22px] w-[22px]" /></Link>
             )}
-            <Link to="/wishlist" className="relative hidden rounded-full p-2 hover:bg-neutral-100 sm:block" aria-label={isRTL ? 'المفضلة' : 'Wishlist'}>
+            <Link to={href('/wishlist')} className="relative hidden rounded-full p-2 hover:bg-neutral-100 sm:block" aria-label={isRTL ? 'المفضلة' : 'Wishlist'}>
               <Heart className="h-[22px] w-[22px]" />{badge(wishlistCount)}
             </Link>
             <button type="button" onClick={() => setCartOpen(true)} className="relative flex items-center gap-2 rounded-full p-2 hover:bg-neutral-100" aria-label={isRTL ? 'السلة' : 'Cart'}>
@@ -199,22 +208,22 @@ const Header = () => {
           <ul className="flex items-center gap-5 overflow-x-auto whitespace-nowrap text-[13px] font-semibold [scrollbar-width:none] xl:gap-6 xl:text-sm [&::-webkit-scrollbar]:hidden">
             {DEPARTMENTS.map((d) => (
               <li key={d.id} onMouseEnter={() => setOpenDept(d.id)}>
-                <Link to={`/shop?dept=${d.id}`} className={`flex h-12 items-center gap-1 border-b-2 transition-colors ${openDept === d.id ? 'border-primary text-primary' : 'border-transparent hover:text-primary'}`}>
+                <Link to={href(departmentHref(d.id))} className={`flex h-12 items-center gap-1 border-b-2 transition-colors ${openDept === d.id ? 'border-primary text-primary' : 'border-transparent hover:text-primary'}`}>
                   {isRTL ? d.ar : d.en}
                   {d.categories.length > 1 && <ChevronDown className="h-3.5 w-3.5" />}
                 </Link>
               </li>
             ))}
-            <li onMouseEnter={() => setOpenDept(null)}><Link to="/shop?offers=true" className="flex h-12 items-center text-red-600 hover:text-red-700">{isRTL ? 'العروض' : 'Offers'}</Link></li>
-            <li onMouseEnter={() => setOpenDept(null)}><Link to="/configure" className="flex h-12 items-center gap-1 text-primary hover:text-neutral-900">✨ {isRTL ? 'صمّم مفتاحك' : 'Design a switch'}</Link></li>
-            <li className="ms-auto hidden xl:block" onMouseEnter={() => setOpenDept(null)}><Link to="/quote" className="flex h-12 items-center text-neutral-500 hover:text-primary">{isRTL ? 'عرض سعر فوري' : 'Instant quotation'}</Link></li>
+            <li onMouseEnter={() => setOpenDept(null)}><Link to={href('/shop?offers=true')} className="flex h-12 items-center text-red-600 hover:text-red-700">{isRTL ? 'العروض' : 'Offers'}</Link></li>
+            <li onMouseEnter={() => setOpenDept(null)}><Link to={href('/configure')} className="flex h-12 items-center gap-1 text-primary hover:text-neutral-900">✨ {isRTL ? 'صمّم مفتاحك' : 'Design a switch'}</Link></li>
+            <li className="ms-auto hidden xl:block" onMouseEnter={() => setOpenDept(null)}><Link to={href('/quote')} className="flex h-12 items-center text-neutral-500 hover:text-primary">{isRTL ? 'عرض سعر فوري' : 'Instant quotation'}</Link></li>
           </ul>
           {DEPARTMENTS.filter((d) => d.id === openDept && d.categories.length > 1).map((d) => (
             <div key={d.id} className="absolute inset-x-0 top-full z-40 rounded-b-2xl border border-t-0 border-neutral-200 bg-white p-6 shadow-xl">
               <div className="grid grid-cols-4 gap-x-8 gap-y-1">
-                <Link to={`/shop?dept=${d.id}`} className="col-span-4 mb-2 text-base font-bold hover:text-primary">{isRTL ? `كل ${d.ar}` : `All ${d.en}`}</Link>
+                <Link to={href(departmentHref(d.id))} className="col-span-4 mb-2 text-base font-bold hover:text-primary">{isRTL ? `كل ${d.ar}` : `All ${d.en}`}</Link>
                 {d.categories.filter(categoryName).map((slug) => (
-                  <Link key={slug} to={`/shop?category=${slug}`} className="rounded-lg py-2 text-sm font-medium text-neutral-600 hover:text-primary">{categoryName(slug)}</Link>
+                  <Link key={slug} to={href(categoryHref(slug))} className="rounded-lg py-2 text-sm font-medium text-neutral-600 hover:text-primary">{categoryName(slug)}</Link>
                 ))}
               </div>
             </div>

@@ -9,6 +9,8 @@ export interface Department {
   categories: string[];
 }
 
+export const BULBS_CATEGORY = 'led-bulbs-tubes';
+
 export const DEPARTMENTS: Department[] = [
   {
     id: 'indoor-lighting', en: 'Indoor Lights', ar: 'الإضاءة الداخلية',
@@ -24,7 +26,7 @@ export const DEPARTMENTS: Department[] = [
   },
   {
     id: 'bulbs', en: 'Bulbs & Tubes', ar: 'اللمبات والتيوبات',
-    categories: ['led-bulbs-tubes'],
+    categories: [BULBS_CATEGORY],
   },
   {
     id: 'outdoor-lighting', en: 'Outdoor Lights', ar: 'الإضاءة الخارجية',
@@ -46,6 +48,22 @@ export const DEPARTMENTS: Department[] = [
 
 export const departmentById = (id: string | null | undefined) => DEPARTMENTS.find((d) => d.id === id);
 export const departmentOfCategory = (slug: string | null | undefined) => DEPARTMENTS.find((d) => slug && d.categories.includes(slug));
+
+// The bulbs department has just one category. Link to that category directly.
+export const departmentHref = (id: string) => id === 'bulbs'
+  ? `/shop?category=${BULBS_CATEGORY}`
+  : `/shop?dept=${encodeURIComponent(id)}`;
+
+export const categoryHref = (slug: string) => `/shop?category=${encodeURIComponent(slug)}`;
+
+// Only use these helpers with internal storefront paths. Preserve filters and fragment.
+export const storeLanguageHref = (href: string, language: 'en' | 'ar') => {
+  const url = new URL(href, 'https://qlightkw.com');
+  url.searchParams.set('lang', language);
+  return url.pathname + url.search + url.hash;
+};
+export const localizedStoreHref = (href: string, isRTL: boolean) =>
+  isRTL ? storeLanguageHref(href, 'ar') : href;
 
 // Stock photos (placeholders) versus real or studio photos
 export const isStockPhoto = (url: string | null | undefined) => !url || url.startsWith('https://images.unsplash.com/');

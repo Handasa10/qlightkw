@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { localizedStoreHref } from '@/lib/store-nav';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -30,7 +31,7 @@ const ProductRail = ({ title, products, href, loading }: ProductRailProps) => {
       <div className="mb-5 flex items-center justify-between gap-4">
         <h2 className="text-xl font-extrabold tracking-tight text-neutral-900 md:text-2xl">{title}</h2>
         <div className="flex items-center gap-2">
-          {href && <Link to={href} className="me-2 text-sm font-semibold text-neutral-600 underline-offset-4 hover:text-primary hover:underline">{isRTL ? 'عرض الكل' : 'View all'}</Link>}
+          {href && <Link to={localizedStoreHref(href, isRTL)} className="me-2 text-sm font-semibold text-neutral-600 underline-offset-4 hover:text-primary hover:underline">{isRTL ? 'عرض الكل' : 'View all'}</Link>}
           <button type="button" onClick={() => scroll(false)} aria-label={isRTL ? 'السابق' : 'Previous'} className="hidden h-9 w-9 items-center justify-center rounded-full border border-neutral-200 hover:border-neutral-900 md:flex">
             {isRTL ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>

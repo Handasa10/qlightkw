@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Banknote, Facebook, Instagram, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { DEPARTMENTS } from '@/lib/store-nav';
+import { DEPARTMENTS, departmentHref, localizedStoreHref } from '@/lib/store-nav';
 import logo from '@/assets/logo.webp';
 
 // Store footer: departments, customer service, contact
@@ -44,18 +44,18 @@ const Footer = () => {
 
         <div>
           <h3 className={heading}>{isRTL ? 'الأقسام' : 'Departments'}</h3>
-          {DEPARTMENTS.map((d) => <Link key={d.id} to={`/shop?dept=${d.id}`} className={link}>{isRTL ? d.ar : d.en}</Link>)}
-          <Link to="/shop?offers=true" className={`${link} font-semibold text-red-600`}>{isRTL ? 'العروض' : 'Offers'}</Link>
+          {DEPARTMENTS.map((d) => <Link key={d.id} to={localizedStoreHref(departmentHref(d.id), isRTL)} className={link}>{isRTL ? d.ar : d.en}</Link>)}
+          <Link to={localizedStoreHref('/shop?offers=true', isRTL)} className={`${link} font-semibold text-red-600`}>{isRTL ? 'العروض' : 'Offers'}</Link>
         </div>
 
         <div>
           <h3 className={heading}>{isRTL ? 'خدمة العملاء' : 'Customer service'}</h3>
-          {help.map(([href, en, ar]) => <Link key={href} to={href} className={link}>{isRTL ? ar : en}</Link>)}
+          {help.map(([href, en, ar]) => <Link key={href} to={localizedStoreHref(href, isRTL)} className={link}>{isRTL ? ar : en}</Link>)}
         </div>
 
         <div>
           <h3 className={heading}>{isRTL ? 'كواليتي لايت' : 'Quality Light'}</h3>
-          {company.map(([href, en, ar]) => <Link key={href} to={href} className={link}>{isRTL ? ar : en}</Link>)}
+          {company.map(([href, en, ar]) => <Link key={href} to={localizedStoreHref(href, isRTL)} className={link}>{isRTL ? ar : en}</Link>)}
           <p className="mt-5 flex items-center gap-2 text-sm text-neutral-600"><Banknote className="h-4 w-4 text-primary" />{isRTL ? 'الدفع عند الاستلام' : 'Cash on delivery'}</p>
         </div>
       </div>

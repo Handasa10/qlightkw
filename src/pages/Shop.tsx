@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useSEO } from '@/hooks/useSEO';
 import { priceOf, searchCatalog, useCatalog } from '@/hooks/useCatalog';
-import { DEPARTMENTS, departmentById, departmentOfCategory } from '@/lib/store-nav';
+import { BULBS_CATEGORY, DEPARTMENTS, categoryHref, departmentById, departmentHref, departmentOfCategory, localizedStoreHref } from '@/lib/store-nav';
 
 import { collectionIntro } from '@/lib/collection-intro';
 import { collectionSeo } from '@/lib/collection-seo';
@@ -67,7 +67,7 @@ const Shop = () => {
       : isRTL
         ? `تسوق ${title} من كواليتي لايت: أسعار المعرض، توصيل لجميع مناطق الكويت والدفع عند الاستلام.`
         : `Shop ${title} at Quality Light: showroom prices, delivery across Kuwait and cash on delivery.`,
-    params: { category: categorySlug || null, dept: !categorySlug && dept ? dept.id : null },
+    params: { category: categorySlug || (dept?.id === 'bulbs' ? BULBS_CATEGORY : null), dept: !categorySlug && dept && dept.id !== 'bulbs' ? dept.id : null },
     // Search results and filtered views are thin duplicates of the collection pages
     noindex: !!q || offers || pricedOnly || !!min || !!max,
   });
@@ -111,10 +111,10 @@ const Shop = () => {
       return { image: (own.find((p) => !p.stock_photo) || own[0])?.image_url || null, count: own.length };
     };
     if (dept) {
-      return dept.categories.map((slug) => ({ key: slug, label: nameOf(slug), href: `/shop?category=${slug}`, active: slug === categorySlug, ...pictureFor([slug]) }))
+      return dept.categories.map((slug) => ({ key: slug, label: nameOf(slug), href: categoryHref(slug), active: slug === categorySlug, ...pictureFor([slug]) }))
         .filter((t) => t.count > 0 && t.label);
     }
-    return DEPARTMENTS.map((d) => ({ key: d.id, label: isRTL ? d.ar : d.en, href: `/shop?dept=${d.id}`, active: false, ...pictureFor(d.categories) })).filter((t) => t.count > 0);
+    return DEPARTMENTS.map((d) => ({ key: d.id, label: isRTL ? d.ar : d.en, href: departmentHref(d.id), active: false, ...pictureFor(d.categories) })).filter((t) => t.count > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products, categories, dept, categorySlug, q, offers, isRTL]);
 
@@ -147,9 +147,9 @@ const Shop = () => {
       </FilterGroup>
       {dept && (
         <FilterGroup title={isRTL ? 'الفئة' : 'Category'}>
-          <Link to={`/shop?dept=${dept.id}`} className={`block py-1.5 text-sm ${!categorySlug ? 'font-bold text-neutral-900' : 'text-neutral-600 hover:text-primary'}`}>{isRTL ? 'الكل' : 'All'}</Link>
+          {dept.id !== 'bulbs' && <Link to={localizedStoreHref(departmentHref(dept.id), isRTL)} className={`block py-1.5 text-sm ${!categorySlug ? 'font-bold text-neutral-900' : 'text-neutral-600 hover:text-primary'}`}>{isRTL ? 'الكل' : 'All'}</Link>}
           {dept.categories.filter(nameOf).map((slug) => (
-            <Link key={slug} to={`/shop?category=${slug}`} className={`block py-1.5 text-sm ${slug === categorySlug ? 'font-bold text-neutral-900' : 'text-neutral-600 hover:text-primary'}`}>{nameOf(slug)}</Link>
+            <Link key={slug} to={localizedStoreHref(categoryHref(slug), isRTL)} className={`block py-1.5 text-sm ${slug === categorySlug ? 'font-bold text-neutral-900' : 'text-neutral-600 hover:text-primary'}`}>{nameOf(slug)}</Link>
           ))}
         </FilterGroup>
       )}
@@ -165,10 +165,10 @@ const Shop = () => {
     <StorefrontLayout>
       <div className="container py-6 md:py-8">
         <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
-          <Link to="/" className="hover:text-primary">{isRTL ? 'الرئيسية' : 'Home'}</Link>
+          <Link to={localizedStoreHref('/', isRTL)} className="hover:text-primary">{isRTL ? 'الرئيسية' : 'Home'}</Link>
           <span>/</span>
-          {dept || category || q || offers ? <Link to="/shop" className="hover:text-primary">{isRTL ? 'المتجر' : 'Shop'}</Link> : <span className="text-neutral-900">{isRTL ? 'المتجر' : 'Shop'}</span>}
-          {dept && (<><span>/</span>{category ? <Link to={`/shop?dept=${dept.id}`} className="hover:text-primary">{isRTL ? dept.ar : dept.en}</Link> : <span className="text-neutral-900">{isRTL ? dept.ar : dept.en}</span>}</>)}
+          {dept || category || q || offers ? <Link to={localizedStoreHref('/shop', isRTL)} className="hover:text-primary">{isRTL ? 'المتجر' : 'Shop'}</Link> : <span className="text-neutral-900">{isRTL ? 'المتجر' : 'Shop'}</span>}
+          {dept && (dept.id !== 'bulbs' || !category) && (<><span>/</span>{category ? <Link to={localizedStoreHref(departmentHref(dept.id), isRTL)} className="hover:text-primary">{isRTL ? dept.ar : dept.en}</Link> : <span className="text-neutral-900">{isRTL ? dept.ar : dept.en}</span>}</>)}
           {category && (<><span>/</span><span className="text-neutral-900">{nameOf(category.slug)}</span></>)}
         </nav>
 
@@ -178,7 +178,7 @@ const Shop = () => {
         {tiles.length > 1 && (
           <div className="-mx-4 mt-6 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:gap-4 md:px-0 [&::-webkit-scrollbar]:hidden">
             {tiles.map((t) => (
-              <Link key={t.key} to={t.href} className="group w-28 shrink-0 md:w-36">
+              <Link key={t.key} to={localizedStoreHref(t.href, isRTL)} className="group w-28 shrink-0 md:w-36">
                 <div className={`aspect-square overflow-hidden rounded-2xl bg-[#f5f5f6] ring-2 ring-offset-2 transition ${t.active ? 'ring-neutral-900' : 'ring-transparent'}`}>
                   {t.image && <img src={sizedImage(t.image, 400)} onError={fallbackToOriginal} alt="" loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
                 </div>
@@ -230,7 +230,7 @@ const Shop = () => {
                 <p className="text-lg font-bold text-neutral-900">{isRTL ? 'لا توجد منتجات مطابقة' : 'No products match'}</p>
                 <p className="mt-2 text-sm text-neutral-600">{isRTL ? 'جرّب كلمات أقل أو امسح الفلاتر، أو اسألنا عبر واتساب.' : 'Try fewer words or clear the filters, or ask us on WhatsApp.'}</p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  <Link to="/shop" className="rounded-full bg-neutral-900 px-6 py-3 text-sm font-bold text-white hover:bg-primary">{isRTL ? 'كل المنتجات' : 'All products'}</Link>
+                  <Link to={localizedStoreHref('/shop', isRTL)} className="rounded-full bg-neutral-900 px-6 py-3 text-sm font-bold text-white hover:bg-primary">{isRTL ? 'كل المنتجات' : 'All products'}</Link>
                   <a href="https://wa.me/96551111725" target="_blank" rel="noopener noreferrer" className="rounded-full border border-neutral-300 px-6 py-3 text-sm font-bold hover:border-neutral-900">WhatsApp</a>
                 </div>
               </div>
