@@ -2,7 +2,7 @@
 """Move the video studio from the hosted Supabase project to this server. Run on the server as root.
 
   python3 move_studio.py check   read only: what would be copied, conflicts, who still calls the old project
-  python3 move_studio.py run     install functions, copy new files and rows, move the Telegram bot here
+  python3 move_studio.py run     install functions, copy new files and rows, move the Telegram bot and the Codex publisher here
 
 Both can be repeated: a row is only overwritten when the hosted copy is newer. Nothing is deleted on
 either side, and no secret is printed. Rows come from the temporary `studio-export` function on the
@@ -15,6 +15,8 @@ OLD = os.environ.get('OLD_URL', f'https://{REF}.supabase.co')
 NEW = os.environ.get('NEW_URL', 'https://db.qlightkw.com')
 COMPOSE = '/etc/dokploy/compose/supabase-supabase-ofee5p'
 FUNCTIONS = ['content-studio', 'content-events', 'ql-studio-auto', 'send-auth-email']
+PUBLISHER_DIR = '/opt/ql-studio'
+PUBLISHER = f'{PUBLISHER_DIR}/publisher.cjs'
 HERE = os.path.dirname(os.path.abspath(__file__))
 # table -> (primary key, expression that tells which copy is newer); parents before children
 TABLES = {
@@ -106,6 +108,20 @@ def show(rep):
             print(f'{name}: {a}')
 
 
+def newer_here(tables):
+    """What the 'newer here' items are: status on each side and when they changed here (Kuwait time)."""
+    sql = staged(tables) + (
+        "select o.status || ' -> ' || n.status, count(*), to_char(min(n.updated_at at time zone 'Asia/Kuwait'), 'DD Mon HH24:MI'), "
+        "to_char(max(n.updated_at at time zone 'Asia/Kuwait'), 'DD Mon HH24:MI'), "
+        "count(*) filter (where (to_jsonb(n) - 'updated_at' - 'status') is distinct from (to_jsonb(o) - 'updated_at' - 'status')) "
+        "from old_content_items o join public.content_items n using (id) where n.updated_at > o.updated_at group by 1 order by 2 desc;")
+    rows = [l.split('|') for l in psql(sql).splitlines() if '|' in l]
+    if rows:
+        print('\nitems changed here after the move (status on old -> status here):')
+    for st, n, a, b, other in rows:
+        print(f'  {n:>3}  {st}   {a} to {b}   other fields differ: {other}')
+
+
 def missing_files(files):
     here = {}
     for l in psql("select bucket_id || '|' || coalesce(metadata->>'size','') || '|' || name from storage.objects "
@@ -188,18 +204,44 @@ def install_functions(worker_hash):
     sys.exit('FAILED: functions did not come back after the restart. Nothing was switched.')
 
 
-def old_callers():
-    print('\nprograms on this server that still use the old project:')
+def publisher_units():
+    """How the Codex publisher is started: systemd units and containers that mention its folder."""
+    p = subprocess.run(['grep', '-rlsF', PUBLISHER_DIR, '/etc/systemd/system'], capture_output=True, text=True)
+    units = sorted({os.path.basename(f) for f in p.stdout.split() if f.endswith('.service')})
+    boxes = []
     for n in sh('docker', 'ps', '--format', '{{.Names}}').split():
-        env = json.loads(sh('docker', 'inspect', '-f', '{{json .Config.Env}}', n)) or []
-        hits = [e.split('=', 1)[0] for e in env if REF in e]
-        if hits:
-            print(f'  container {n}: {", ".join(hits)}')
-    p = subprocess.run(['timeout', '60', 'grep', '-rlIF', REF, '/root', '/opt', '/srv', '/home', '/etc/systemd', '/etc/dokploy',
-                        '--exclude-dir=node_modules', '--exclude-dir=.git', '--exclude-dir=migration', '--exclude-dir=backups',
-                        '--exclude-dir=ql-move', '--exclude=.bash_history'], capture_output=True, text=True)
-    for f in p.stdout.splitlines()[:25]:
-        print('  file', f)
+        if PUBLISHER_DIR in sh('docker', 'inspect', '-f', '{{json .Mounts}} {{json .Config.Cmd}}', n):
+            boxes.append(n)
+    return units, boxes
+
+
+def show_publisher():
+    print('\nCodex publisher:', 'uses the old project' if REF in open(PUBLISHER).read() else 'does not use the old project')
+    units, boxes = publisher_units()
+    print('  started by systemd:', ', '.join(units) or '-', '| containers:', ', '.join(boxes) or '-')
+    p = subprocess.run(['ps', '-eo', 'pid,ppid,lstart,comm,args'], capture_output=True, text=True)
+    for l in p.stdout.splitlines():
+        if 'publisher.cjs' in l:
+            print('  running:', l.split('publisher.cjs')[0].strip()[-90:] + 'publisher.cjs')
+
+
+def move_publisher():
+    text = open(PUBLISHER).read()
+    if REF not in text:
+        return
+    units, boxes = publisher_units()
+    if not units and not boxes:
+        print('NOTE: the Codex publisher was left on the old project (unknown how it is started)')
+        return
+    shutil.copy2(PUBLISHER, f'/root/backups/publisher-{time.strftime("%Y%m%d-%H%M%S")}.cjs')
+    # rewritten in place: keeps owner, mode and any container bind mount
+    with open(PUBLISHER, 'w') as fh:
+        fh.write(text.replace(OLD, NEW))
+    for u in units:
+        sh('systemctl', 'restart', u)
+    for n in boxes:
+        sh('docker', 'restart', n)
+    print('Codex publisher moved')
 
 
 def switch_bot():
@@ -223,7 +265,8 @@ def main():
     if any(r[0] == 'id clash' and r[1] != '0' for r in rep):
         sys.exit('STOP: the same question numbers exist on both sides. Nothing was changed.')
     if mode == 'check':
-        old_callers()
+        newer_here(data['tables'])
+        show_publisher()
         print('\nCHECK DONE, nothing was changed')
         return
     install_functions(data['worker_hash'])
@@ -231,6 +274,7 @@ def main():
     # rows last, from a fresh export, so the gap before the bot moves is seconds
     import_rows(export(action='export')['tables'])
     switch_bot()
+    move_publisher()
     show(report(export(action='export')['tables']))
     print('\nMOVE DONE')
 
