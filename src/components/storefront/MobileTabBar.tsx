@@ -1,3 +1,4 @@
+import { localizedStoreHref } from '@/lib/store-nav';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, LayoutGrid, Search, ShoppingBag, User } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -25,8 +26,8 @@ const MobileTabBar = () => {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       <div className="flex">
-        <Link to="/" className={`${item} ${active(pathname === '/')}`}><Home className="h-5 w-5" />{isRTL ? 'الرئيسية' : 'Home'}</Link>
-        <Link to="/shop" className={`${item} ${active(pathname === '/shop')}`}><LayoutGrid className="h-5 w-5" />{isRTL ? 'الأقسام' : 'Shop'}</Link>
+        <Link to={localizedStoreHref('/', isRTL)} className={`${item} ${active(pathname === '/')}`}><Home className="h-5 w-5" />{isRTL ? 'الرئيسية' : 'Home'}</Link>
+        <Link to={localizedStoreHref('/shop', isRTL)} className={`${item} ${active(pathname === '/shop')}`}><LayoutGrid className="h-5 w-5" />{isRTL ? 'الأقسام' : 'Shop'}</Link>
         <button type="button" onClick={focusSearch} className={`${item} text-neutral-500`}><Search className="h-5 w-5" />{isRTL ? 'بحث' : 'Search'}</button>
         <button type="button" onClick={() => setCartOpen(true)} className={`${item} relative text-neutral-500`}>
           <span className="relative">
@@ -35,7 +36,7 @@ const MobileTabBar = () => {
           </span>
           {isRTL ? 'السلة' : 'Cart'}
         </button>
-        <Link to={user ? '/account' : '/auth'} className={`${item} ${active(pathname.startsWith('/account'))}`}><User className="h-5 w-5" />{isRTL ? 'حسابي' : 'Account'}</Link>
+        <Link to={localizedStoreHref(user ? '/account' : '/auth', isRTL)} className={`${item} ${active(pathname.startsWith('/account'))}`}><User className="h-5 w-5" />{isRTL ? 'حسابي' : 'Account'}</Link>
       </div>
     </nav>
   );
