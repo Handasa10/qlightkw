@@ -16,7 +16,7 @@ import { useSEO } from '@/hooks/useSEO';
 import { absoluteUrl, breadcrumbSchema, productSchema } from '@/lib/seo';
 import { resolveImageUrl } from '@/lib/image-resolver';
 import { parseProductSpecs } from '@/lib/spec-helper';
-import { departmentOfCategory, isStudioImage } from '@/lib/store-nav';
+import { categoryHref, departmentHref, localizedStoreHref, departmentOfCategory, isStudioImage } from '@/lib/store-nav';
 import { useStoreUI } from '@/contexts/StoreUIContext';
 import { companionsFor } from '@/lib/companions';
 import { rememberViewed } from '@/lib/recently-viewed';
@@ -243,7 +243,7 @@ const ProductDetail = () => {
           <h1 className="text-2xl font-extrabold md:text-3xl">{isRTL ? 'هذا المنتج غير متوفر' : 'This product is no longer available'}</h1>
           <p className="mx-auto mt-3 max-w-md text-neutral-600">{isRTL ? 'ربما تم استبداله بمنتج أحدث. تصفح المتجر أو اطلب عرض سعر وسنساعدك.' : 'It may have been replaced by a newer item. Browse the shop or request a quotation and we will help.'}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to="/shop" className="rounded-full bg-neutral-900 px-6 py-3 text-sm font-bold text-white hover:bg-primary">{isRTL ? 'تصفح المتجر' : 'Browse the shop'}</Link>
+            <Link to={localizedStoreHref('/shop', isRTL)} className="rounded-full bg-neutral-900 px-6 py-3 text-sm font-bold text-white hover:bg-primary">{isRTL ? 'تصفح المتجر' : 'Browse the shop'}</Link>
             <Link to="/quote" className="rounded-full border border-neutral-300 px-6 py-3 text-sm font-bold hover:border-neutral-900">{isRTL ? 'اطلب عرض سعر' : 'Request a quotation'}</Link>
           </div>
         </div>
@@ -272,9 +272,9 @@ const ProductDetail = () => {
     <StorefrontLayout>
       <div className="container py-6 md:py-8">
         <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
-          <Link to="/" className="hover:text-primary">{isRTL ? 'الرئيسية' : 'Home'}</Link><span>/</span>
-          {dept && (<><Link to={`/shop?dept=${dept.id}`} className="hover:text-primary">{isRTL ? dept.ar : dept.en}</Link><span>/</span></>)}
-          {category && (<><Link to={`/shop?category=${category.slug}`} className="hover:text-primary">{isRTL ? category.name_ar || category.name_en : category.name_en}</Link><span>/</span></>)}
+          <Link to={localizedStoreHref('/', isRTL)} className="hover:text-primary">{isRTL ? 'الرئيسية' : 'Home'}</Link><span>/</span>
+          {dept && dept.id !== 'bulbs' && (<><Link to={localizedStoreHref(departmentHref(dept.id), isRTL)} className="hover:text-primary">{isRTL ? dept.ar : dept.en}</Link><span>/</span></>)}
+          {category && (<><Link to={localizedStoreHref(categoryHref(category.slug), isRTL)} className="hover:text-primary">{isRTL ? category.name_ar || category.name_en : category.name_en}</Link><span>/</span></>)}
           <span className="text-neutral-900">{name}</span>
         </nav>
 
@@ -428,7 +428,7 @@ const ProductDetail = () => {
         </section>
       </div>
 
-      <ProductRail title={isRTL ? 'منتجات مشابهة' : 'You may also like'} products={related} href={category ? `/shop?category=${category.slug}` : '/shop'} />
+      <ProductRail title={isRTL ? 'منتجات مشابهة' : 'You may also like'} products={related} href={category ? categoryHref(category.slug) : '/shop'} />
       <RecentlyViewed excludeId={product.id} />
 
       {/* Sticky buy bar once the main buttons are out of view */}

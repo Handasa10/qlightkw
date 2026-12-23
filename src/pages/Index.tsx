@@ -10,7 +10,7 @@ import ProductRail from '@/components/storefront/ProductRail';
 import { useSEO } from '@/hooks/useSEO';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { priceOf, useCatalog, type CatalogProduct } from '@/hooks/useCatalog';
-import { DEPARTMENTS } from '@/lib/store-nav';
+import { DEPARTMENTS, departmentHref, localizedStoreHref } from '@/lib/store-nav';
 import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
 import { publicStorageUrl } from '@/integrations/supabase/client';
 
@@ -88,7 +88,7 @@ const Index = () => {
         <div className="grid gap-3 md:grid-cols-3 md:gap-5">
           {SLIDES.map((s, i) => (
             <motion.div key={s.href} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}>
-              <Link to={s.href} className="group relative flex h-56 overflow-hidden rounded-3xl bg-[#f5f5f6] md:h-64">
+              <Link to={localizedStoreHref(s.href, isRTL)} className="group relative flex h-56 overflow-hidden rounded-3xl bg-[#f5f5f6] md:h-64">
                 <img src={sizedImage(s.image, 800)} onError={fallbackToOriginal} alt={s.title[lang]} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
                 <div className="relative mt-auto p-5 text-white">
@@ -124,7 +124,7 @@ const Index = () => {
         <h2 className="mb-5 text-xl font-extrabold tracking-tight text-neutral-900 md:text-2xl">{isRTL ? 'تسوق حسب القسم' : 'Shop by department'}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-5">
           {(loading ? DEPARTMENTS.map((d) => ({ ...d, image: null as string | null, count: 0 })) : tiles).map((d) => (
-            <Link key={d.id} to={`/shop?dept=${d.id}`} className="group">
+            <Link key={d.id} to={localizedStoreHref(departmentHref(d.id), isRTL)} className="group">
               <div className="aspect-square overflow-hidden rounded-2xl bg-[#f5f5f6]">
                 {d.image && <img src={sizedImage(d.image, 400)} onError={fallbackToOriginal} alt={isRTL ? d.ar : d.en} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />}
               </div>
@@ -151,7 +151,7 @@ const Index = () => {
               <span className="flex items-center gap-1.5"><Camera className="h-4 w-4" />{isRTL ? 'صورة' : 'Photo'}</span>
             </div>
           </div>
-          <Link to="/quote" className="inline-flex w-fit items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white transition hover:bg-white hover:text-neutral-900">
+          <Link to={localizedStoreHref('/quote', isRTL)} className="inline-flex w-fit items-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-bold text-white transition hover:bg-white hover:text-neutral-900">
             {isRTL ? 'اطلب عرض سعر' : 'Get a quotation'} <Arrow className="h-4 w-4" />
           </Link>
         </div>
