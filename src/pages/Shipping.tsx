@@ -6,6 +6,7 @@ import { Truck, Clock, MapPin, Package, Shield, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSEO } from '@/hooks/useSEO';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { DELIVERY_FEE } from '@/lib/delivery';
 
 const Shipping = () => {
   const { isRTL: seoAr } = useLanguage();
@@ -17,13 +18,9 @@ const Shipping = () => {
   const isRTL = i18n.language === 'ar';
 
   const deliveryOptions = isRTL ? [
-    { icon: Truck, title: 'التوصيل القياسي', time: '3-5 أيام عمل', price: '3.000 د.ك', description: 'توصيل لجميع مناطق الكويت' },
-    { icon: Clock, title: 'التوصيل السريع', time: '1-2 يوم عمل', price: '5.000 د.ك', description: 'توصيل سريع لمنطقة العاصمة' },
-    { icon: Package, title: 'توصيل في نفس اليوم', time: 'نفس اليوم', price: '8.000 د.ك', description: 'حسب التوفر ووقت الطلب' },
+    { icon: Truck, title: 'سعر توصيل موحد', time: '2-5 أيام عمل', price: `${DELIVERY_FEE.toFixed(3)} د.ك`, description: 'نفس السعر لجميع مناطق الكويت' },
   ] : [
-    { icon: Truck, title: 'Standard Delivery', time: '3-5 business days', price: '3.000 KWD', description: 'Delivery to all areas in Kuwait' },
-    { icon: Clock, title: 'Express Delivery', time: '1-2 business days', price: '5.000 KWD', description: 'Fast delivery to Capital area' },
-    { icon: Package, title: 'Same-day Delivery', time: 'Same day', price: '8.000 KWD', description: 'Subject to availability and order time' },
+    { icon: Truck, title: 'One delivery price', time: '2-5 business days', price: `${DELIVERY_FEE.toFixed(3)} KWD`, description: 'The same price to every area in Kuwait' },
   ];
 
   const policies = isRTL ? [
@@ -58,7 +55,7 @@ const Shipping = () => {
         {/* Delivery Options */}
         <section>
           <h2 className="text-2xl font-bold mb-6">{isRTL ? 'خيارات التوصيل' : 'Delivery Options'}</h2>
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="mx-auto grid max-w-md gap-6">
             {deliveryOptions.map((option, index) => (
               <motion.div
                 key={index}

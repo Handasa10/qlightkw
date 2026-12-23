@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Loader2 } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useSEO } from '@/hooks/useSEO';
+import { DELIVERY_FEE } from '@/lib/delivery';
 
 const Cart = () => {
   const { isRTL: seoAr } = useLanguage();
@@ -17,7 +18,7 @@ const Cart = () => {
   const { language } = useLanguage();
   const { items, isLoading, subtotal, removeItem, updateQuantity } = useCart();
 
-  const shipping = 3.000;
+  const shipping = DELIVERY_FEE;
   const total = subtotal + shipping;
 
   return (

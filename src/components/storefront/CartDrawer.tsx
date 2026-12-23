@@ -11,8 +11,8 @@ import { useStoreUI } from '@/contexts/StoreUIContext';
 import { companionsFor } from '@/lib/companions';
 import { resolveImageUrl } from '@/lib/image-resolver';
 import { sizedImage, fallbackToOriginal } from '@/lib/image-size';
+import { DELIVERY_FEE } from '@/lib/delivery';
 
-const DELIVERY_FEE = 3;
 
 // Slide-out cart: opens after every add, shows the order and suggests what completes the installation
 const CartDrawer = () => {
@@ -130,7 +130,7 @@ const CartDrawer = () => {
           <div className="border-t border-neutral-200 p-5">
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between"><span className="text-neutral-600">{isRTL ? 'المجموع' : 'Subtotal'}</span><span className="font-bold">{subtotal.toFixed(3)} {currency}</span></div>
-              <div className="flex justify-between text-neutral-500"><span>{isRTL ? 'التوصيل' : 'Delivery'}</span><span>{isRTL ? `من ${DELIVERY_FEE.toFixed(3)} د.ك` : `from ${DELIVERY_FEE.toFixed(3)} KD`}</span></div>
+              <div className="flex justify-between text-neutral-500"><span>{isRTL ? 'التوصيل' : 'Delivery'}</span><span>{isRTL ? `${DELIVERY_FEE.toFixed(3)} د.ك` : `${DELIVERY_FEE.toFixed(3)} KD`}</span></div>
             </div>
             <button type="button" onClick={goCheckout} className="mt-4 flex h-14 w-full items-center justify-center rounded-full bg-primary text-base font-bold text-white transition hover:brightness-95">
               {isRTL ? 'إتمام الطلب' : 'Checkout'} · {subtotal.toFixed(3)} {currency}

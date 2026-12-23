@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSEO } from '@/hooks/useSEO';
+import { DELIVERY_FEE } from '@/lib/delivery';
 
 type CheckoutStep = 'shipping' | 'delivery' | 'payment' | 'confirmation';
 
@@ -79,7 +80,7 @@ const Checkout = () => {
 
   // Calculate totals
   const subtotal = cartSubtotal || 0;
-  const deliveryCost = formData.deliveryMethod === 'express' ? 5.000 : formData.deliveryMethod === 'sameday' ? 8.000 : 3.000;
+  const deliveryCost = DELIVERY_FEE;
   const total = subtotal + deliveryCost - discountAmount;
 
   // Recalculate discount when subtotal changes
@@ -496,34 +497,13 @@ const Checkout = () => {
                           <div className="flex items-center gap-3">
                             <RadioGroupItem value="standard" id="standard" />
                             <div>
-                              <p className="font-medium">{t('checkout.standard', 'Standard Delivery')}</p>
-                              <p className="text-sm text-muted-foreground">3-5 {t('checkout.businessDays', 'business days')}</p>
+                              <p className="font-medium">{isRTL ? 'التوصيل لجميع مناطق الكويت' : 'Delivery anywhere in Kuwait'}</p>
+                              <p className="text-sm text-muted-foreground">2-5 {t('checkout.businessDays', 'business days')}</p>
                             </div>
                           </div>
-                          <span className="font-semibold">3.000 {t('currency', 'KWD')}</span>
+                          <span className="font-semibold">{DELIVERY_FEE.toFixed(3)} {t('currency', 'KWD')}</span>
                         </label>
 
-                        <label className="flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:border-primary transition-colors">
-                          <div className="flex items-center gap-3">
-                            <RadioGroupItem value="express" id="express" />
-                            <div>
-                              <p className="font-medium">{t('checkout.express', 'Express Delivery')}</p>
-                              <p className="text-sm text-muted-foreground">1-2 {t('checkout.businessDays', 'business days')}</p>
-                            </div>
-                          </div>
-                          <span className="font-semibold">5.000 {t('currency', 'KWD')}</span>
-                        </label>
-
-                        <label className="flex items-center justify-between p-4 border rounded-lg cursor-pointer hover:border-primary transition-colors">
-                          <div className="flex items-center gap-3">
-                            <RadioGroupItem value="sameday" id="sameday" />
-                            <div>
-                              <p className="font-medium">{t('checkout.sameDay', 'Same Day Delivery')}</p>
-                              <p className="text-sm text-muted-foreground">{t('checkout.sameDayNote', 'Order before 2 PM')}</p>
-                            </div>
-                          </div>
-                          <span className="font-semibold">8.000 {t('currency', 'KWD')}</span>
-                        </label>
                       </RadioGroup>
 
                       <div className="flex gap-4">
