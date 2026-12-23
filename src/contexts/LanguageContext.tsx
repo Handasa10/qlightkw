@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { languages, changeLanguage, getUrlLanguage, type Language } from '@/i18n';
 
@@ -38,10 +38,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [i18n.language]);
 
-  const setLanguage = (lang: Language) => {
+  const setLanguage = useCallback((lang: Language) => {
     changeLanguage(lang);
     setLanguageState(lang);
-  };
+  }, []);
 
   const isRTL = language === 'ar';
   const dir = languages[language].dir;
