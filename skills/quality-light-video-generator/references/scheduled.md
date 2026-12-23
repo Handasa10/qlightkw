@@ -14,6 +14,13 @@ owner a new card or message, unless it directly answers something he did in the 
 work (ideas, the day's first script) starts at the 10:13 run. Scheduling an approved video on Postora is silent and can
 happen any time.
 
+**Platforms (owner, 2026-12-23):** every approved reel goes to Instagram, Threads, Facebook and TikTok (QUALITY LIGHT
+accounts only). TikTok: `tiktok_privacy: "PUBLIC_TO_EVERYONE"`, comments on, `tiktok_disclose_content`,
+`tiktok_your_brand` and `tiktok_ai_generated` true; Postora gives no TikTok link, so check the profile.
+
+**Never let a finished video wait on a voice card:** once a video is ready, send it (chat and bot) and let the owner
+approve voice and picture together.
+
 ## 0. Start
 - `cd` to the repo checkout; `git fetch origin claude/funny-hawking-qg0d3i && git checkout claude/funny-hawking-qg0d3i`
   (the studio and the skill live on that branch until it is merged); `cd studio/3d && npm install --silent`.
