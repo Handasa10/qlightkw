@@ -39,6 +39,6 @@ Do not change any code.
 - **ردود فورية بدل كل دقيقتين:**
   1. ضيف الـ Secrets دي: `IG_APP_SECRET` و `IG_VERIFY_TOKEN`.
   2. اربط الـ Webhook في تطبيق Meta على الرابط:
-     `https://yubebbfsmlopmnluajgf.supabase.co/functions/v1/instagram-agent`
+     `https://db.qlightkw.com/functions/v1/instagram-agent`
   3. اشترك في الحقل **comments**، وحوّل التطبيق لـ Live.
 - **التوكن** بيتجدد تلقائيًا كل أسبوع. لو وقف، الصق توكن جديد من الإعدادات.

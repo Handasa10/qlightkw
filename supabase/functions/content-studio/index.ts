@@ -183,6 +183,12 @@ async function notifyOwner(s: Settings, it: Item) {
       ].filter(Boolean).join('\n\n');
       await send(s, body + EDIT_HINT, it.id, { reply_markup: approveButtons(it, '✅ موافقة على السكريبت') });
     } else if (it.status === 'media_ready') {
+      if(it.media_url?.startsWith('private:')){
+        const j=await jobs(it.id);
+        if(j?.phase==='review')await internal({action:'preview',id:it.id});
+        else await send(s,'الفيديو بالفعل في مسار التأكيد أو النشر.',null);
+        return;
+      }
       const media = it.kind === 'reel' ? (it.preview_url || it.media_url) : it.media_url;
       if (media) {
         try {
@@ -203,7 +209,7 @@ async function notifyOwner(s: Settings, it: Item) {
   }
 }
 
-const HELP = `أهلًا 👋 ده بوت استوديو محتوى كواليتي لايت.
+const HELP = `/engine اختيار Codex أو Claude\n/ideas اختيار فكرة\nأهلًا 👋 ده بوت استوديو محتوى كواليتي لايت.
 
 • الأفكار والسكريبتات والفيديوهات هتوصلك هنا للموافقة.
 • ✅ موافقة تنقل الخطوة للي بعدها، و❌ رفض يلغيها.
@@ -402,13 +408,25 @@ function wavFile(pcm: Uint8Array, rate: number) {
   return out;
 }
 
+// Gemini appends a content-credentials block to the raw PCM: 'C2PA' + uint32 LE length + JUMBF payload.
+// Played as audio it is a loud ~0.15 s burst at the end of every take, so cut it off (and keep whole 16-bit samples).
+function stripTrailer(pcm: Uint8Array): Uint8Array {
+  const from = Math.max(0, pcm.length - 262144);
+  for (let i = pcm.length - 8; i >= from; i--) {
+    if (pcm[i] !== 0x43 || pcm[i + 1] !== 0x32 || pcm[i + 2] !== 0x50 || pcm[i + 3] !== 0x41) continue; // 'C2PA'
+    const len = pcm[i + 4] | (pcm[i + 5] << 8) | (pcm[i + 6] << 16) | (pcm[i + 7] << 24);
+    if (i + 8 + len === pcm.length) return pcm.subarray(0, i - (i % 2));
+  }
+  return pcm;
+}
+
 // generate one take, store it in the bucket and send it to the owner with approve / regenerate buttons
 async function makeVoice(s: Settings, v: Voice) {
   try {
     if (!GOOGLE_KEY) throw new Error('GOOGLE_AI_API_KEY is not set in the function secrets');
     const { model, part } = await synthesize(`${v.voice_description ?? ''}\n\n${v.script}`.trim(), v.voice);
     const rate = Number(/rate=(\d+)/.exec(part.mimeType ?? '')?.[1] ?? 24000);
-    const pcm = Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0));
+    const pcm = stripTrailer(Uint8Array.from(atob(part.data), (c) => c.charCodeAt(0)));
     const wav = wavFile(pcm, rate);
     const path = `voices/${v.id}-take${v.take}.wav`;
     const up = await supabase.storage.from(BUCKET).upload(path, wav, { contentType: 'audio/wav', upsert: true });
@@ -442,7 +460,7 @@ async function handleVoiceCallback(s: Settings, cb: any): Promise<boolean> {
   if (!['va', 'vr'].includes(act)) return false;
   const { data } = await supabase.from('content_voices').select('*').eq('id', id).maybeSingle();
   const v = data as Voice | null;
-  if (!v || v.status !== 'ready') {
+  if (!v || v.status !== 'ready' || (v.message_id && v.message_id !== cb.message.message_id)) {
     await tg('answerCallbackQuery', { callback_query_id: cb.id, text: 'الصوت ده اتقفل' }).catch(() => {});
     return true;
   }
@@ -458,6 +476,133 @@ async function handleVoiceCallback(s: Settings, cb: any): Promise<boolean> {
     await makeVoice(s, { ...v, take: v.take + 1 }).catch(() => {});
   }
   return true;
+}
+
+
+async function control(){const {data,error}=await supabase.from('ql_control').select('*').eq('id',1).single();if(error)throw error;return data}
+async function jobs(id:string){return (await supabase.from('ql_jobs').select('*').eq('id',id).maybeSingle()).data}
+async function internal(b:any){
+ const r=await fetch(Deno.env.get('SUPABASE_URL')+'/functions/v1/ql-studio-auto',{method:'POST',headers:{'x-ql-service':Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,'Content-Type':'application/json'},body:JSON.stringify(b)});
+ if(!r.ok||!(await r.json()).ok)throw Error('Private studio bridge');}
+const menuKey=(text:string,callback_data:string)=>({text,callback_data});
+async function engines(s:Settings){
+ const c=await control();
+ await send(s,'🎬 مشغّل QL Studio الحالي • <b>'+c.engine+'</b>\nاختار مشغّل واحد. مفيش تشغيل بديل تلقائي.\n/pending للمراجعة و /queue للمواعيد و /ideas للأفكار.',null,{reply_markup:{inline_keyboard:[[menuKey('Codex','engine:codex:'+c.epoch),menuKey('Claude','engine:claude:'+c.epoch)]]}})}
+async function options(s:Settings,j:any,it:Item){
+ const at=await nextFreeSlot('reel',s);
+ const opts=[menuKey('أقرب موعد • '+kwTime(at.toISOString()),'ct:'+j.token+':auto')];
+ const slots=s.reel_slots.map(t=>[menuKey(t+' بتوقيت الكويت','ct:'+j.token+':'+t.replace(':',''))]);
+ await send(s,'اختار ميعاد «'+esc(it.topic)+'» وبعدها هتراجع المنصات وتأكد.',null,{reply_markup:{inline_keyboard:[opts,...slots,[menuKey('نشر الآن','ct:'+j.token+':now')],[menuKey('رجوع','cb:'+j.token)]]}})
+}
+// A receipt button only echoes its text. It never carries a job token.
+async function receipt(cb:any,label:string,prior:number[]=[]){
+ const ids=[...new Set([cb.message.message_id,...prior.filter(Number.isSafeInteger)])].slice(0,4);
+ await Promise.all(ids.map(async message_id=>{
+   try {
+     await tg('editMessageReplyMarkup',{chat_id:cb.message.chat.id,message_id,reply_markup:{inline_keyboard:[[menuKey(label,'receipt')]]}});
+   } catch(e) {
+     if(!String(e).includes('not modified'))console.warn('Decision label could not be updated',message_id);
+   }
+ }));
+}
+async function handleCX(s:Settings,cb:any){
+ const [action,k,arg]=String(cb.data||'').split(':');
+ if(action==='receipt'){
+  const label=cb.message.reply_markup?.inline_keyboard?.[0]?.[0]?.text;
+  await tg('answerCallbackQuery',{callback_query_id:cb.id,text:label||'تم تسجيل الاختيار بالفعل'}).catch(()=>{});
+  return true
+ }
+ if(!['engine','cv','cx','ct','cb','cf'].includes(action))return false;
+ await tg('answerCallbackQuery',{callback_query_id:cb.id,...(action==='engine'?{}:{text:'وصلت ضغطتك، جاري التحقق…'})}).catch(()=>{});
+ const c=await control();
+ if(action==='engine'){
+  if(!['codex','claude'].includes(k)||c.epoch!==Number(arg)||c.engine===k){await engines(s);return true}
+  const active=await supabase.from('ql_jobs').select('id').in('phase',['rendering','delivering','sending','confirmed','creating']).limit(1);
+  if(active.error||active.data?.length||Date.parse((s as any).runner_lock_until)>Date.now()||Date.parse(c.active_until)>Date.now()){await send(s,'في مهمة شغالة. بعد ما تخلص اختار تاني من /engine.',null);return true}
+  await supabase.from('ql_control').update({engine:k,epoch:c.epoch+1,updated_at:new Date().toISOString()}).eq('id',1).eq('epoch',c.epoch);
+  await engines(s);return true
+ }
+ if(c.engine!=='codex'||s.paused){await send(s,'المسار متوقف. راجع /engine و /status.',null);return true}
+ const {data:j}=await supabase.from('ql_jobs').select('*').eq('token',k).eq('phase','review').maybeSingle();
+ const it=j&&await getItem(j.id);
+ if(!j||!it||it.status!=='media_ready'||it.media_url!=='private:'+j.media){await send(s,'المعاينة دي اتغيّرت أو اتقفلت. راجع /pending.',null);return true}
+ const change=async(phase:string,destination:any)=> (await supabase.from('ql_jobs').update({phase,destination,token:crypto.randomUUID(),updated_at:new Date().toISOString()}).eq('token',k).eq('phase','review').select().maybeSingle()).data;
+ const prior:number[]=Array.isArray(j.destination?.receiptIds)?j.destination.receiptIds:[];
+ const receiptIds=[...new Set<number>([cb.message.message_id,...prior])].slice(0,3);
+ const chooseTime=async(label:string)=>{
+  const r=await change('review',{receiptIds});
+  if(r){await receipt(cb,label);await options(s,r,it)}
+ }
+ if(action==='cx'){
+  if(await change('rejected',null)){
+   await patchItem(it.id,{status:'rejected'});
+   await receipt(cb,'❌ تم رفض الفيديو',prior);
+   await send(s,'تم رفض الفيديو.',null)
+  }
+  return true
+ }
+ if(action==='cv'){await chooseTime('✅ وافقت على الفيديو • بانتظار الموعد');return true}
+ if(action==='cb'){
+  const r=await change('review',null);
+  if(r){await receipt(cb,'↩️ رجعت للمراجعة • بدون نشر',prior);await internal({action:'preview',id:j.id})}
+  return true
+ }
+ if(action==='ct'){
+  const times=arg==='auto'?s.reel_slots:s.reel_slots.filter(t=>t.replace(':','')===arg);
+  if(!times.length&&arg!=='now')return true;
+  const at=arg==='now'?null:(await nextFreeSlot('reel',{...s,reel_slots:times})).toISOString();
+  const platforms=(s as any).default_platforms;
+  const r=await change('review',{at,platforms,caption:it.caption,epoch:c.epoch,receiptIds});
+  if(r)await receipt(cb,at?'🗓 اخترت '+kwTime(at)+' • بانتظار التأكيد':'🚀 اخترت النشر الآن • بانتظار التأكيد',prior);
+  if(r)await send(s,'تأكيد نهائي • '+esc(it.topic)+'\n'+(at?kwTime(at)+' بتوقيت الكويت':'النشر الآن')+'\n'+esc(platforms.join(' · '))+'\nحسابات كواليتي لايت فقط',null,{reply_markup:{inline_keyboard:[[menuKey(at?'✅ تأكيد الجدولة':'✅ تأكيد النشر الآن','cf:'+r.token)],[menuKey('رجوع للمراجعة','cb:'+r.token)]]}});
+  return true
+ }
+ if(action==='cf'){
+  const d=j.destination;
+  if(!d||d.epoch!==c.epoch||!d.caption||d.caption!==it.caption||Date.now()-Date.parse(j.updated_at)>900000||Date.now()-Date.parse(c.worker_seen||'2000-01-01')>300000||s.publisher!=='postora'){
+   await send(s,'التأكيد انتهى أو خدمة النشر مش متاحة. مفيش نشر. راجع /pending.',null);return true}
+  if(d.at){
+   const busy=await supabase.from('content_items').select('id').eq('scheduled_at',d.at).in('status',['approved','scheduled','publishing','published']);
+   const held=await supabase.from('ql_jobs').select('id').eq('destination->>at',d.at).in('phase',['confirmed','sending','scheduled']);
+   if(busy.error||held.error||busy.data?.length||held.data?.length||Date.parse(d.at)<Date.now()+180000){await chooseTime('⌛ الموعد غير متاح • اختار من جديد');return true}
+  }
+  const destination={...d,confirmed:true};delete destination.receiptIds;
+  const r=await change('confirmed',destination);
+  if(r)await receipt(cb,d.at?'✅ أكّدت الجدولة • '+kwTime(d.at):'✅ أكّدت النشر الآن',prior);
+  await send(s,r?'✅ استلمت تأكيدك. هبلغك بنتيجة Postora.':'الموعد مش متاح أو الطلب اتسجّل. راجع /queue.',null);
+ }
+ return true
+}
+async function pulse(s:Settings){
+ const c=await control(),now=new Date().toISOString();
+ if(c.engine!=='codex'||s.paused||Date.parse(c.next_tick)>Date.now()||Date.parse((s as any).runner_lock_until)>Date.now())return;
+ const {data:lock}=await supabase.from('ql_control').update({next_tick:new Date(Date.now()+190000).toISOString(),active_until:new Date(Date.now()+175000).toISOString()}).eq('id',1).eq('epoch',c.epoch).lte('next_tick',now).select().maybeSingle();
+ if(!lock)return;
+ try{
+  if(!(await supabase.storage.getBucket("ql-reel-drafts")).data)await internal({action:"init"});
+  const {data:cards}=await supabase.from('ql_jobs').select('*').eq('phase','card').limit(4);
+  for(const j of cards||[]){
+   const it=await getItem(j.id);
+   if(it&&['idea','script_ready'].includes(it.status)){await notifyOwner(s,it);await supabase.from('ql_jobs').update({phase:'shown'}).eq('id',j.id).eq('phase','card')}
+  }
+  const {data:items}=await supabase.from('content_items').select('*').eq('kind','reel').eq('status','script_approved').is('media_url',null).order('updated_at',{ascending:false}).limit(100);
+  for(const it of items||[]){
+   const q=await supabase.from('content_voices').select('id,status').eq('item_id',it.id).order('updated_at',{ascending:false}).limit(1);
+   if(q.error||!it.script)continue;
+   const j=await jobs(it.id);
+   if(q.data?.length&&j?.phase!=='retake')continue;
+   if(j&& !['retake','shown'].includes(j.phase))continue;
+   const {data:v}=await supabase.from('content_voices').insert({item_id:it.id,title:it.topic,script:it.script,voice_description:it.voice_description,voice:'Achird'}).select('*').single();
+   if(v){
+    await supabase.from('ql_jobs').upsert({id:it.id,phase:'voice',voice_id:v.id});
+    try{await makeVoice(s,v)}catch{}
+   }
+   break
+  }
+  const stale=new Date(Date.now()-25*60000).toISOString();
+  const lost=await supabase.from('ql_jobs').update({phase:'hold'}).in('phase',['rendering','delivering']).lt('updated_at',stale).select('id');
+  if(lost.data?.length)await send(s,'في رندر اتأخر. التسجيل محفوظ بدون فيديو بديل.',null)
+ }finally{await supabase.from('ql_control').update({active_until:null}).eq('id',1).eq('epoch',c.epoch)}
 }
 
 async function handleTelegram(update: any) {
@@ -482,6 +627,7 @@ async function handleTelegram(update: any) {
   }
 
   if (cb) {
+    if(await handleCX(s,cb))return;
     if (await handleQuestionCallback(s, cb)) return;
     if (await handleVoiceCallback(s, cb)) return;
     const [act, id] = String(cb.data ?? '').split(':');
@@ -489,13 +635,22 @@ async function handleTelegram(update: any) {
     let answer = 'مش لاقي العنصر ده';
     if (it) answer = await ownerDecision(s, it, act);
     await tg('answerCallbackQuery', { callback_query_id: cb.id, text: answer.slice(0, 190) }).catch(() => {});
-    await tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
+    if(it?.kind==='reel' && it.status==='media_ready' && !it.media_url?.startsWith('private:')){
+      if(answer.startsWith('❌'))await receipt(cb,'❌ تم رفض الفيديو');
+      else if(answer.startsWith('🗓️')||answer.startsWith('✅'))await receipt(cb,'✅ وافقت على الجدولة');
+    }else await tg('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } }).catch(() => {});
     await send(s, answer, null, { reply_to_message_id: cb.message.message_id });
     return;
   }
 
   const text: string = (msg?.text ?? msg?.caption ?? '').trim();
   if (!text) return;
+  if(text==='/engine')return engines(s);
+  if(text==='/ideas'){
+    const {data}=await supabase.from('content_items').select('*').eq('kind','reel').eq('status','idea').order('created_at',{ascending:false}).limit(3);
+    if(!data?.length)return send(s,'الأفكار الجديدة هتوصلك هنا.',null);
+    for(const it of data)await notifyOwner(s,it);return
+  }
   const replyTo = msg.reply_to_message?.message_id;
   if (!text.startsWith('/') && await handleQuestionText(s, text, replyTo)) return;
   if (replyTo) {
@@ -509,6 +664,7 @@ async function handleTelegram(update: any) {
       await send(s, 'العنصر ده اتنشر خلاص، مينفعش يتعدّل.', null, { reply_to_message_id: msg.message_id });
       return;
     }
+    if(it.media_url?.startsWith('private:')&&(await jobs(it.id))?.phase!=='review'){await send(s,'الطلب خرج للمراجعة النهائية. مش هعدله دلوقتي.',null);return}
     const from = it.status === 'revise' ? it.revise_from : it.status;
     await patchItem(it.id, { status: 'revise', revise_from: from, feedback: it.status === 'revise' && it.feedback ? `${it.feedback}\n${text}` : text, scheduled_at: null });
     await send(s, '✏️ تمام، ملاحظاتك اتسجلت وهتتعدّل في جلسة الاستوديو الجاية.', it.id, { reply_to_message_id: msg.message_id });
@@ -547,9 +703,16 @@ async function handleTelegram(update: any) {
 }
 
 async function ownerDecision(s: Settings, it: Item, act: string): Promise<string> {
+  if(it.media_url?.startsWith('private:'))return 'راجع /pending لاختيار موعد وتأكيده.';
+  const commitOnce=async(patch:Record<string,unknown>)=>{
+    const {data,error}=await supabase.from('content_items').update({...patch,updated_at:new Date().toISOString()})
+      .eq('id',it.id).eq('status',it.status).select('id').maybeSingle();
+    if(error)throw error;
+    return !!data
+  };
   if (act === 'no') {
-    if (['publishing', 'published'].includes(it.status)) return 'العنصر ده اتنشر خلاص.';
-    await patchItem(it.id, { status: 'rejected', scheduled_at: null });
+    if (['approved','scheduled','publishing','published','rejected'].includes(it.status)) return 'القرار اتسجّل قبل كده.';
+    if(!await commitOnce({status:'rejected',scheduled_at:null}))return 'الحالة اتغيّرت، راجع /pending.';
     return `❌ اترفض: ${it.topic}`;
   }
   if (act === 'retry' && it.status === 'failed') {
@@ -568,7 +731,7 @@ async function ownerDecision(s: Settings, it: Item, act: string): Promise<string
   if (it.status === 'media_ready') {
     if (!it.media_url) return 'مفيش ملف مرفوع للعنصر ده لسه.';
     const at = await nextFreeSlot(it.kind, s);
-    await patchItem(it.id, { status: 'approved', scheduled_at: at.toISOString() });
+    if(!await commitOnce({status:'approved',scheduled_at:at.toISOString()}))return 'القرار اتسجّل قبل كده.';
     return s.publisher === 'meta'
       ? `🗓️ اتجدول: ${kwTime(at.toISOString())}\n${it.topic}`
       : `✅ اتوافق عليه، وهيتجدول على Postora في: ${kwTime(at.toISOString())}\n${it.topic}`;
@@ -762,6 +925,31 @@ async function studioAction(body: any) {
     }
     case 'voice':
       return { voice: (await supabase.from('content_voices').select('id, status, take, url, duration_sec, error').eq('id', body.id).maybeSingle()).data };
+    case 'ask': {
+      // question cards for the owner: queued in content_questions, then sent to the bot right away
+      const rows = [].concat(body.questions ?? []).map((q: any) => ({
+        header: q.header ?? null, question: q.question, options: q.options ?? [], multi: !!q.multi,
+        recommended: q.recommended ?? null, item_id: q.item_id ?? null, image_url: q.image_url ?? null,
+      }));
+      if (!rows.length || rows.some((q) => !q.question)) throw new Error('questions required');
+      const { data, error } = await supabase.from('content_questions').insert(rows).select('id');
+      if (error) throw error;
+      return { ids: (data ?? []).map((q) => q.id), ...(await flushQuestions(s)) };
+    }
+    case 'questions': {
+      let q = supabase.from('content_questions').select('*').order('id', { ascending: false }).limit(Math.min(Number(body.limit) || 50, 200));
+      if (body.ids) q = q.in('id', [].concat(body.ids));
+      if (body.status) q = q.in('status', [].concat(body.status));
+      const { data, error } = await q;
+      if (error) throw error;
+      return { questions: data };
+    }
+    case 'cancel_questions': {
+      const { data, error } = await supabase.from('content_questions').update({ status: 'cancelled' })
+        .in('id', [].concat(body.ids ?? [])).in('status', ['pending', 'sent']).select('id');
+      if (error) throw error;
+      return { ids: (data ?? []).map((q) => q.id) };
+    }
     case 'notify':
       await send(s, String(body.text ?? ''), null);
       return { ok: true };
@@ -789,11 +977,14 @@ Deno.serve(async (req) => {
       return new Response('ok');
     }
     const body = raw ? JSON.parse(raw) : {};
-    if (body.action === 'tick') return json(await tick());
+    if(body.action==='tick'){
+      const result=await tick();EdgeRuntime.waitUntil(loadSettings().then(pulse).catch(()=>console.error('QL pulse failed')));return json(result)
+    }
     // sends only rows already queued in the database, to the owner's chat: safe without the studio token
     if (body.action === 'flush') return json(await flushQuestions(await loadSettings()));
     const token = req.headers.get('x-studio-token') ?? '';
     if (!STUDIO_TOKEN || !(await timingSafeEqual(token, STUDIO_TOKEN))) return json({ error: 'Unauthorized' }, 401);
+    if((await control()).engine!=='claude')return json({error:'Claude paused by owner. Use /engine in QL Studio.'},423);
     return json(await studioAction(body));
   } catch (e) {
     console.error('content-studio error:', e);

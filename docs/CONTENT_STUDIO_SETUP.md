@@ -28,7 +28,7 @@
 
 ## 5) إعدادات بيئة Claude
 من قائمة البيئة في عنوان الجلسة ← Edit:
-- **Network access** ← Allowed domains: ضيف `yubebbfsmlopmnluajgf.supabase.co`
+- **Network access** ← Allowed domains: ضيف `db.qlightkw.com`
 - **Environment variables**: `STUDIO_TOKEN` = نفس قيمة خطوة 4
 
 ## 6) حسابات Postora (متوصلة)
