@@ -498,7 +498,7 @@ const Checkout = () => {
                             <RadioGroupItem value="standard" id="standard" />
                             <div>
                               <p className="font-medium">{isRTL ? 'التوصيل لجميع مناطق الكويت' : 'Delivery anywhere in Kuwait'}</p>
-                              <p className="text-sm text-muted-foreground">2-5 {t('checkout.businessDays', 'business days')}</p>
+                              <p className="text-sm text-muted-foreground">{isRTL ? 'خلال 24 ساعة' : 'Within 24 hours'}</p>
                             </div>
                           </div>
                           <span className="font-semibold">{DELIVERY_FEE.toFixed(3)} {t('currency', 'KWD')}</span>

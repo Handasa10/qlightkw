@@ -18,9 +18,9 @@ const Shipping = () => {
   const isRTL = i18n.language === 'ar';
 
   const deliveryOptions = isRTL ? [
-    { icon: Truck, title: 'سعر توصيل موحد', time: '2-5 أيام عمل', price: `${DELIVERY_FEE.toFixed(3)} د.ك`, description: 'نفس السعر لجميع مناطق الكويت' },
+    { icon: Truck, title: 'سعر توصيل موحد', time: 'خلال 24 ساعة', price: `${DELIVERY_FEE.toFixed(3)} د.ك`, description: 'نفس السعر لجميع مناطق الكويت' },
   ] : [
-    { icon: Truck, title: 'One delivery price', time: '2-5 business days', price: `${DELIVERY_FEE.toFixed(3)} KWD`, description: 'The same price to every area in Kuwait' },
+    { icon: Truck, title: 'One delivery price', time: 'Within 24 hours', price: `${DELIVERY_FEE.toFixed(3)} KWD`, description: 'The same price to every area in Kuwait' },
   ];
 
   const policies = isRTL ? [
