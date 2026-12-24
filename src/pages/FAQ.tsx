@@ -283,9 +283,9 @@ const FAQPage = () => {
                     </Link>
                   </Button>
                   <Button variant="outline" asChild>
-                    <a href="tel:+96522223333" className="gap-2">
+                    <a href="tel:+96551111725" className="gap-2">
                       <Phone className="h-4 w-4" />
-                      +965 2222 3333
+                      +965 5111 1725
                     </a>
                   </Button>
                 </div>
