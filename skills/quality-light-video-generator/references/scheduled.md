@@ -37,6 +37,16 @@ The Telegram bot, the approvals and the Postora scheduling stay exactly as they 
 - **Computer off, no folder listed, or no answer** → produce in the cloud container and use the bot only, as before.
   Never hold a video back waiting for the computer.
 
+## 0c. Look of the videos (owner, 2026-12-28: work the "SE Videos" way for Quality Light)
+Default for new reels: the **drawn infographic** style, not a 3D film. It says more with the sound off and renders in minutes. Use a 3D film only when the light effect itself is the point (a room before and after).
+- The kit lives in the owner's private Smart Energy repository (`smartenergy-bot`, folder `se-mg/`, guide `GUIDE-blue.md`). Attach it read-only, copy the kit to the scratchpad. **Never commit that code here: this repository is public.** Take the method only, never Smart Energy's logo, blue colours, phone numbers, claims or accounts.
+- Quality Light look: warm charcoal background, orange `#EF5924` number discs, cream and lamp-yellow light, green only for "right", red only for "wrong", our own closing card (Hawalli, address, WhatsApp, logo, sign-off, handle).
+- Draw the real object of the topic, big. Each numbered tip is its own close-up picture; two tips never look alike. Order: problem → why → numbered fixes → the whole object again, now fixed.
+- Something changes on the spoken word every 1.2–2 s. Show the mechanism: wrong state, then the right state of the same object.
+- Text: a title line at the top and at most two short labels. No subtitles. No empty cards.
+- The first frame is the cover: the object, the problem and the hook question.
+- Check one contact sheet before the full render, then the voice offset (0.0 s) after packing.
+
 ## 1. Always (fast)
 1. **Schedule approved videos**: items with status `approved` (the owner pressed ✅ وافق وجدول, `scheduled_at` set):
    host is already done (`media_url`), create the Postora posts on the `default_platforms` per `publishing.md`, then
